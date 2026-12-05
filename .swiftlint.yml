@@ -1,0 +1,21 @@
+included:
+  - App
+  - AppTests
+  - Packages/CopypastaCore/Sources
+  - Packages/CopypastaCore/Tests
+excluded:
+  - build
+  - Packages/CopypastaCore/.build
+# swift-format owns layout; SwiftLint covers correctness and smells.
+disabled_rules:
+  - trailing_comma
+  - opening_brace
+  - line_length
+opt_in_rules:
+  - empty_count
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - first_where
+  - contains_over_first_not_nil
+  - unused_optional_binding
+  - weak_delegate
