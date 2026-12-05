@@ -1,5 +1,7 @@
 name: pr
 
+# One job per check, so each shows as its own row on the pull request.
+# Branch rulesets require only `ci-ok`, which waits for every other job.
 on:
   pull_request:
     branches: [dev, main]
@@ -8,16 +10,22 @@ concurrency:
   group: pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+permissions: {}
 
 env:
   XCODE_VERSION: "26.6"
+  SWIFTLINT_VERSION: "0.65.1"
+  SWIFTLINT_SHA256: "c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0"
+  ACTIONLINT_VERSION: "1.7.12"
+  ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+  ZIZMOR_VERSION: "1.33.1"
 
 jobs:
   branch-rule:
     name: branch-rule
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
     steps:
       - name: main accepts pull requests only from dev
         env:
@@ -34,43 +42,145 @@ jobs:
           fi
           echo "ok: $HEAD -> $BASE"
 
-  build-test:
-    name: build-test
+  core-tests:
+    name: core-tests
     runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Select Xcode
         run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
-      - name: Core package tests
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Packages/CopypastaCore/.build
+          key: core-${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('Packages/CopypastaCore/Package.resolved') }}
+          restore-keys: core-${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-
+      - name: swift test
         run: swift test --package-path Packages/CopypastaCore
-      - name: App build and tests
+
+  app-tests:
+    name: app-tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/DerivedData/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('copypasta.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: xcodebuild test
         run: |
           xcodebuild -project copypasta.xcodeproj -scheme copypasta \
             -destination 'platform=macOS' -derivedDataPath build/DerivedData \
             CODE_SIGN_IDENTITY=- test
-      - name: Version script tests
+
+  script-tests:
+    name: script-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: next-version.sh tests
         run: scripts/test/test-next-version.sh
 
-  lint:
-    name: lint
+  swiftlint:
+    name: swiftlint
     runs-on: macos-26
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Install linters
-        run: brew install swiftlint swift-format
-      - name: SwiftLint
-        run: swiftlint --strict
-      - name: swift-format
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - name: Install SwiftLint ${{ env.SWIFTLINT_VERSION }}
         run: |
-          swift-format lint --strict --recursive \
+          zip="$RUNNER_TEMP/swiftlint.zip"
+          curl -fsSL -o "$zip" "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/portable_swiftlint.zip"
+          echo "${SWIFTLINT_SHA256}  $zip" | shasum -a 256 -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+      - name: swiftlint --strict
+        run: swiftlint --strict
+
+  swift-format:
+    name: swift-format
+    runs-on: macos-26
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - name: swift-format lint --strict
+        run: |
+          echo "swift-format $(xcrun swift-format --version)"
+          xcrun swift-format lint --strict --recursive \
             App AppTests Packages/CopypastaCore/Sources Packages/CopypastaCore/Tests Packages/CopypastaCore/Package.swift
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install actionlint ${{ env.ACTIONLINT_VERSION }}
+        run: |
+          tgz="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL -o "$tgz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $tgz" | sha256sum -c -
+          tar -xzf "$tgz" -C "$RUNNER_TEMP" actionlint
+      - name: actionlint
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor ${{ env.ZIZMOR_VERSION }}
+        run: pipx run "zizmor==${ZIZMOR_VERSION}" --offline --format=github .
 
   dmg-smoke:
     name: dmg-smoke
     if: github.base_ref == 'main'
     runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Select Xcode
         run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Universal Release build (ad-hoc signed)
@@ -86,8 +196,43 @@ jobs:
           cp -R build/DerivedData/Build/Products/Release/copypasta.app dist/stage/
           ln -s /Applications dist/stage/Applications
           hdiutil create -volname copypasta -srcfolder dist/stage -ov -format UDZO dist/copypasta-smoke.dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: copypasta-smoke-dmg
           path: dist/copypasta-smoke.dmg
+          if-no-files-found: error
           retention-days: 7
+
+  # The only required check. `always()` (not `!cancelled()`) so a cancelled run reports red, never skipped:
+  # a skipped required check counts as passing.
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [branch-rule, core-tests, app-tests, script-tests, swiftlint, swift-format, actionlint, zizmor, dmg-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/workflows
+      - name: Every job is listed in needs
+        run: |
+          missing=$(yq -o=json -I=0 '((.jobs | keys) - ["ci-ok"]) - .jobs["ci-ok"].needs' .github/workflows/pr.yml)
+          if [[ "$missing" != "[]" ]]; then
+            echo "::error::ci-ok does not wait for these jobs, add them to its needs: $missing"
+            exit 1
+          fi
+          echo "ok: ci-ok waits for every job"
+      - name: No job failed or was cancelled
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.value.result)\t\(.key)"'
+          bad=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")')
+          if [[ -n "$bad" ]]; then
+            echo "::error::Failed or cancelled: $bad"
+            exit 1
+          fi
