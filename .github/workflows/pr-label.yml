@@ -1,0 +1,26 @@
+name: pr-label
+
+# Separate from pr.yml so adding or removing a label re-runs only this check, not the builds.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  version-label:
+    name: version-label
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exactly one of major / minor / patch
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          count=$(echo "$LABELS" | jq '[.[] | select(. == "major" or . == "minor" or . == "patch")] | length')
+          echo "labels: $LABELS"
+          if [[ "$count" -ne 1 ]]; then
+            echo "::error::A dev -> main pull request needs exactly one of the labels major, minor or patch (found $count)."
+            exit 1
+          fi
