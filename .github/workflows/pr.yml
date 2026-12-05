@@ -1,7 +1,7 @@
 name: pr
 
 # One job per check, so each shows as its own row on the pull request.
-# Branch rulesets require only `ci-ok`, which waits for every other job.
+# The branch rulesets require every job here by name: a new job must also be added to them.
 on:
   pull_request:
     branches: [dev, main]
@@ -169,70 +169,3 @@ jobs:
           persist-credentials: false
       - name: zizmor ${{ env.ZIZMOR_VERSION }}
         run: pipx run "zizmor==${ZIZMOR_VERSION}" --offline --format=github .
-
-  dmg-smoke:
-    name: dmg-smoke
-    if: github.base_ref == 'main'
-    runs-on: macos-26
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
-      - name: Universal Release build (ad-hoc signed)
-        run: |
-          xcodebuild -project copypasta.xcodeproj -scheme copypasta -configuration Release \
-            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
-            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- build
-      - name: Check architectures
-        run: lipo -archs build/DerivedData/Build/Products/Release/copypasta.app/Contents/MacOS/copypasta
-      - name: Make DMG
-        run: |
-          mkdir -p dist/stage
-          cp -R build/DerivedData/Build/Products/Release/copypasta.app dist/stage/
-          ln -s /Applications dist/stage/Applications
-          hdiutil create -volname copypasta -srcfolder dist/stage -ov -format UDZO dist/copypasta-smoke.dmg
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: copypasta-smoke-dmg
-          path: dist/copypasta-smoke.dmg
-          if-no-files-found: error
-          retention-days: 7
-
-  # The only required check. `always()` (not `!cancelled()`) so a cancelled run reports red, never skipped:
-  # a skipped required check counts as passing.
-  ci-ok:
-    name: ci-ok
-    if: always()
-    needs: [branch-rule, core-tests, app-tests, script-tests, swiftlint, swift-format, actionlint, zizmor, dmg-smoke]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/workflows
-      - name: Every job is listed in needs
-        run: |
-          missing=$(yq -o=json -I=0 '((.jobs | keys) - ["ci-ok"]) - .jobs["ci-ok"].needs' .github/workflows/pr.yml)
-          if [[ "$missing" != "[]" ]]; then
-            echo "::error::ci-ok does not wait for these jobs, add them to its needs: $missing"
-            exit 1
-          fi
-          echo "ok: ci-ok waits for every job"
-      - name: No job failed or was cancelled
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          echo "$NEEDS" | jq -r 'to_entries[] | "\(.value.result)\t\(.key)"'
-          bad=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")')
-          if [[ -n "$bad" ]]; then
-            echo "::error::Failed or cancelled: $bad"
-            exit 1
-          fi

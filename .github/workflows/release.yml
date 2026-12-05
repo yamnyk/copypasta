@@ -1,16 +1,13 @@
 name: release
 
 # A push to main (only possible through a dev -> main pull request) publishes a release.
-# A pull request that changes this file or the version script, or a manual run, is a dry-run:
-# it works out the version and makes the signed DMG, but tags and publishes nothing.
+# Every dev -> main pull request, and a manual run, is a dry-run: it works out the version
+# and makes the signed DMG, but tags and publishes nothing.
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [dev, main]
-    paths:
-      - .github/workflows/release.yml
-      - scripts/next-version.sh
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -23,8 +20,8 @@ env:
   XCODE_VERSION: "26.6"
 
 jobs:
-  version:
-    name: version
+  release-version:
+    name: release-version
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -62,16 +59,16 @@ jobs:
           echo "version=$next" >> "$GITHUB_OUTPUT"
           echo "build=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
-  build:
-    name: build
-    needs: version
+  release-build:
+    name: release-build
+    needs: release-version
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
       contents: read
     env:
-      VERSION: ${{ needs.version.outputs.version }}
-      BUILD: ${{ needs.version.outputs.build }}
+      VERSION: ${{ needs.release-version.outputs.version }}
+      BUILD: ${{ needs.release-version.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -165,7 +162,7 @@ jobs:
         with:
           name: release
           path: |
-            dist/copypasta-${{ needs.version.outputs.version }}.dmg
+            dist/copypasta-${{ needs.release-version.outputs.version }}.dmg
             dist/appcast.xml
           if-no-files-found: error
           retention-days: 7
@@ -175,9 +172,9 @@ jobs:
         run: |
           if [[ -n "${KEYCHAIN:-}" ]]; then security delete-keychain "$KEYCHAIN" || true; fi
 
-  publish:
-    name: publish
-    needs: [version, build]
+  release-publish:
+    name: release-publish
+    needs: [release-version, release-build]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -192,7 +189,7 @@ jobs:
       - name: Tag and publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.version.outputs.version }}
+          VERSION: ${{ needs.release-version.outputs.version }}
         run: |
           gh release create "v$VERSION" "dist/copypasta-$VERSION.dmg" dist/appcast.xml \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \

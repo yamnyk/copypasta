@@ -19,7 +19,7 @@ copypasta is a free, open-source macOS clipboard history app (native Swift, macO
 
 ## CI checks
 
-Each check is its own job, so it shows as its own row on the pull request. The branch rulesets require only `ci-ok` (on `dev` and `main`) and `version-label` (on `main`). `ci-ok` waits for every other job in `pr.yml` and fails if any of them failed or was cancelled, or if a job is missing from its `needs`. A new job in `pr.yml` must be added to `ci-ok`'s `needs`; the rulesets never change.
+Each check is its own job, so it shows as its own row on the pull request. The branch rulesets require every check below by name. A new job must be added to the rulesets too, or it will not block a merge.
 
 | Check | Workflow | Runs on PRs into | Runner | What it does |
 |---|---|---|---|---|
@@ -31,11 +31,11 @@ Each check is its own job, so it shows as its own row on the pull request. The b
 | `swift-format` | `pr.yml` | dev, main | macOS | `xcrun swift-format lint --strict`, the swift-format bundled with `XCODE_VERSION` |
 | `actionlint` | `pr.yml` | dev, main | ubuntu | lints the workflows (pinned `ACTIONLINT_VERSION`) |
 | `zizmor` | `pr.yml` | dev, main | ubuntu | security audit of the workflows (pinned `ZIZMOR_VERSION`) |
-| `dmg-smoke` | `pr.yml` | main (skipped on dev) | macOS | unsigned universal build plus DMG, uploaded as an artifact |
-| `ci-ok` | `pr.yml` | dev, main | ubuntu | the gate; **required** |
-| `version-label` | `pr-label.yml` | main | ubuntu | requires exactly one of `major` / `minor` / `patch`; **required** on main |
+| `version-label` | `pr-label.yml` | main | ubuntu | requires exactly one of `major` / `minor` / `patch` |
+| `release-version` | `release.yml` | main | ubuntu | dry-run: works out the next semver |
+| `release-build` | `release.yml` | main | macOS | dry-run: signed universal build, DMG and Sparkle appcast, uploaded as an artifact |
 
-The release workflow runs as three jobs: `version` (ubuntu, next semver), `build` (macOS: signed universal build, DMG, Sparkle appcast, uploaded as an artifact) and `publish` (ubuntu: tag and GitHub Release). It publishes only on a push to `main`. A PR that changes `release.yml` or `scripts/next-version.sh`, or a manual run, does a dry-run: `version` and `build` run with the real signing keys, and `publish` is skipped.
+`release.yml` runs as three jobs: `release-version`, `release-build` and `release-publish` (ubuntu: tag and GitHub Release). On a push to `main` it publishes. On every `dev` → `main` PR, and on a manual run, it is a dry-run: the first two jobs run with the real signing keys, and `release-publish` is skipped.
 
 Every action is pinned to a commit SHA; Dependabot (`.github/dependabot.yml`) proposes updates into `dev` weekly.
 
@@ -51,7 +51,7 @@ Every action is pinned to a commit SHA; Dependabot (`.github/dependabot.yml`) pr
 - `App/Assets.xcassets`: app icon (`AppIcon`) and the menu bar glyph (`MenuBarIcon`: not a template; a black variant for light menu bars and a white one for dark, picked by appearance).
 - `docs/`: the GitHub Pages site (served from `main`, `/docs`), favicons and the social preview card (`docs/assets/og.png`). The site is Ukrainian first, English second.
 - `Packages/CopypastaCore/`: UI-free logic (storage, encryption, capture and history policies) with unit tests.
-- `.github/workflows/`: `pr.yml` and `pr-label.yml` (checks), `release.yml` (publish on push to `main`, dry-run on PRs that change it). `.github/dependabot.yml`: action updates.
+- `.github/workflows/`: `pr.yml` and `pr-label.yml` (checks), `release.yml` (publish on push to `main`, dry-run on `dev` → `main` PRs). `.github/dependabot.yml`: action updates.
 - `Config/`: `Info.plist` (Sparkle keys, development region `uk`), `Signing.xcconfig` (ad-hoc by default; `Signing.local.xcconfig` is git-ignored).
 - `App/Localizable.xcstrings`: UI strings, English source with Ukrainian translations. Ukrainian is the default UI language.
 - `docs/manual-test-checklist.md`: run before calling a release done.
