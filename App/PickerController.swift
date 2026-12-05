@@ -9,6 +9,17 @@ final class PickerController {
     private let state = PickerState()
     private var panel: PickerPanel?
     private var keyMonitor: Any?
+    /// Set between Settings closing and the strip becoming key again (see `endPreview`).
+    private var isHandingBack = false
+    private var handBackObserver: NSObjectProtocol?
+    /// Moves the open strip to the display under the mouse.
+    private var screenTimer: Timer?
+    /// Called when the preview strip moved to another display, so Settings can follow.
+    var onPreviewMovedScreen: ((NSScreen) -> Void)?
+    /// Watches desktop (Space) switches while the strip is open.
+    private var spaceObserver: NSObjectProtocol?
+    /// When the last desktop switch happened; losing key around then does not close the strip.
+    private var lastSpaceChange = Date.distantPast
     var onOpenSettings: (() -> Void)?
 
     init(model: AppModel) {
@@ -16,6 +27,8 @@ final class PickerController {
     }
 
     var isVisible: Bool { panel?.isVisible ?? false }
+    /// The screen the strip is on while visible.
+    var screen: NSScreen? { isVisible ? panel?.screen : nil }
 
     func toggle() {
         if isVisible {
@@ -51,9 +64,11 @@ final class PickerController {
             }
         }
         installKeyMonitor()
+        startFollowingMouse()
     }
 
     func hide() {
+        stopFollowingMouse()
         removeKeyMonitor()
         state.isPreview = false
         panel?.allowsMain = false
@@ -87,6 +102,7 @@ final class PickerController {
         panel.allowsMain = true
         panel.makeMain()
         trackSettingsForPreview()
+        startFollowingMouse()
     }
 
     /// Settings closed: the preview becomes the normal, usable picker. copypasta steps back so the
@@ -96,7 +112,25 @@ final class PickerController {
         state.isPreview = false
         panel.allowsMain = false
         panel.level = .statusBar
+        // Hand the front back to the app the user was in first, then make the strip key. Doing both
+        // at once races: the app's activation can take key status from the strip, which closes it.
+        isHandingBack = true
+        handBackObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.finishHandBack() }
+        }
         NSApp.deactivate()
+        // If no other app comes forward (nothing else running), finish anyway.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.finishHandBack() }
+    }
+
+    private func finishHandBack() {
+        guard isHandingBack else { return }
+        isHandingBack = false
+        if let handBackObserver { NSWorkspace.shared.notificationCenter.removeObserver(handBackObserver) }
+        handBackObserver = nil
+        guard let panel, panel.isVisible else { return }
         panel.makeKeyAndOrderFront(nil)
         installKeyMonitor()
     }
@@ -150,8 +184,8 @@ final class PickerController {
         )
         panel.contentView = NSHostingView(rootView: view)
         panel.onResignKey = { [weak self] in
-            guard let self, !self.state.isPreview else { return }
-            self.hide()
+            guard let self, !self.state.isPreview, !self.isHandingBack else { return }
+            self.resignedKey()
         }
         return panel
     }
@@ -252,5 +286,61 @@ final class PickerController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             self?.model.paste(item, plainText: plainText)
         }
+    }
+}
+
+// MARK: Following the mouse across displays
+
+extension PickerController {
+    private func startFollowingMouse() {
+        stopFollowingMouse()
+        screenTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.followMouse() }
+        }
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.spaceChanged() }
+        }
+    }
+
+    private func stopFollowingMouse() {
+        screenTimer?.invalidate()
+        screenTimer = nil
+        if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
+        spaceObserver = nil
+    }
+
+    /// The user switched desktops: the strip is on every Space, so bring its focus back.
+    private func spaceChanged() {
+        lastSpaceChange = Date()
+        guard let panel, panel.isVisible, !state.isPreview else { return }
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    /// Losing key closes the strip (a click outside), except when it comes from a desktop switch:
+    /// the new desktop's app takes key just before or after the switch is announced, so wait a
+    /// moment and check.
+    fileprivate func resignedKey() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, let panel = self.panel, panel.isVisible, !panel.isKeyWindow,
+                !self.state.isPreview, !self.isHandingBack
+            else { return }
+            if Date().timeIntervalSince(self.lastSpaceChange) < 0.6 {
+                panel.makeKeyAndOrderFront(nil)
+            } else {
+                self.hide()
+            }
+        }
+    }
+
+    private func followMouse() {
+        guard let panel, panel.isVisible else { return }
+        let mouse = NSEvent.mouseLocation
+        guard let mouseScreen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }),
+            mouseScreen != panel.screen
+        else { return }
+        panel.setFrame(targetFrame(on: mouseScreen), display: true)
+        if state.isPreview { onPreviewMovedScreen?(mouseScreen) }
     }
 }

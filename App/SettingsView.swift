@@ -18,7 +18,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         self.model = model
     }
 
-    func show() {
+    /// Shows Settings on `screen` (the picker's screen, or the one under the mouse), so the live
+    /// preview strip and Settings are always on the same display.
+    func show(on screen: NSScreen? = nil) {
         if window == nil {
             let window = SettingsWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 520, height: 420),
@@ -29,14 +31,30 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window.title = String(localized: "copypasta Settings")
             window.contentView = NSHostingView(rootView: SettingsView(model: model))
             window.isReleasedWhenClosed = false
+            // Follows the user across Spaces, like the preview strip below it.
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             window.delegate = self
             window.center()
             self.window = window
         }
+        if let screen = screen ?? Self.screenUnderMouse { move(to: screen) }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
         if let window { onShow?(window) }
+    }
+
+    /// Moves Settings onto `screen` (upper middle) unless it is already there.
+    func move(to screen: NSScreen) {
+        guard let window, window.screen != screen else { return }
+        let area = screen.visibleFrame
+        let size = window.frame.size
+        window.setFrameOrigin(NSPoint(x: area.midX - size.width / 2, y: area.maxY - size.height - area.height * 0.15))
+    }
+
+    private static var screenUnderMouse: NSScreen? {
+        let mouse = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
     }
 
     func windowWillClose(_ notification: Notification) {

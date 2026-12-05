@@ -17,7 +17,8 @@ final class PickerPanel: NSPanel {
         )
         isFloatingPanel = true
         level = .statusBar
-        collectionBehavior = [.auxiliary, .stationary, .moveToActiveSpace, .fullScreenAuxiliary]
+        // On every Space, full-screen apps included, so the open strip travels with the user.
+        collectionBehavior = [.auxiliary, .stationary, .canJoinAllSpaces, .fullScreenAuxiliary]
         hidesOnDeactivate = false
         isMovable = false
         backgroundColor = .clear

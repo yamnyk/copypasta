@@ -46,7 +46,7 @@ private struct MenuContent: View {
             Button("Grant Accessibility access…") { appDelegate.onboarding.show() }
         }
         Divider()
-        Button("Settings…") { appDelegate.settingsWindow.show() }
+        Button("Settings…") { appDelegate.settingsWindow.show(on: appDelegate.picker.screen) }
             .keyboardShortcut(",")
         Button("Check for updates…") { appDelegate.updater.checkForUpdates() }
         Divider()
@@ -83,9 +83,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onToast = { [weak self] message in self?.toast.show(message) }
         model.start()
         hotkey.onTogglePicker = { [weak self] in self?.picker.toggle() }
-        picker.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
+        picker.onOpenSettings = { [weak self] in
+            guard let self else { return }
+            self.settingsWindow.show(on: self.picker.screen)
+        }
         settingsWindow.onShow = { [weak self] window in self?.picker.showPreview(below: window) }
         settingsWindow.onClose = { [weak self] in self?.picker.endPreview() }
+        picker.onPreviewMovedScreen = { [weak self] screen in self?.settingsWindow.move(to: screen) }
         onboarding.showIfNeeded()
     }
 }
