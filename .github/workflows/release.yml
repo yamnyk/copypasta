@@ -99,6 +99,7 @@ jobs:
           echo "KEYCHAIN=$keychain" >> "$GITHUB_ENV"
 
       - name: Build universal Release
+        # Manual style: with Automatic, a real identity makes Xcode demand a development team for the SPM resource bundles.
         env:
           CERT_SHA1: ${{ secrets.MACOS_CERT_SHA1 }}
         run: |
@@ -107,7 +108,7 @@ jobs:
             ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
             MARKETING_VERSION="$VERSION" \
             CURRENT_PROJECT_VERSION="$BUILD" \
-            CODE_SIGN_IDENTITY="$CERT_SHA1" OTHER_CODE_SIGN_FLAGS="--timestamp=none --keychain $KEYCHAIN" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$CERT_SHA1" OTHER_CODE_SIGN_FLAGS="--timestamp=none --keychain $KEYCHAIN" \
             build
 
       - name: Drop Sparkle XPC services and re-sign
