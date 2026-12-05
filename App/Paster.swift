@@ -7,38 +7,59 @@ import CopypastaCore
 enum Paster {
     enum Outcome: Equatable {
         case pasted
-        case copiedOnly(reason: String)
+        case copiedOnly(Reason)
+    }
+
+    enum Reason: Equatable {
+        case noAccessibility
+        case secureInput
     }
 
     /// Whether macOS lets copypasta post keyboard events.
     static var isTrusted: Bool { AXIsProcessTrusted() }
 
-    /// Shows the system Accessibility prompt (once per app identity).
+    /// Registers copypasta in the Accessibility list (and may show the system prompt).
     static func requestAccess() {
         // Literal value of kAXTrustedCheckOptionPrompt; the global is not concurrency-safe in Swift 6.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
-    /// Writes `text` and pastes it. The caller must already have hidden the panel.
-    static func paste(text: String) -> Outcome {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        let item = NSPasteboardItem()
-        item.setString(text, forType: .string)
-        item.setData(Data(), forType: NSPasteboard.PasteboardType(AppIdentity.ownPasteboardMarker))
-        pasteboard.writeObjects([item])
-
-        guard isTrusted else {
-            return .copiedOnly(reason: "Accessibility access not granted")
+    /// Writes the stored representations back, one pasteboard item per original item, plus
+    /// copypasta's marker so the monitor ignores this write. Returns the new change count.
+    @discardableResult
+    static func write(_ representations: [Representation]) -> Int {
+        let grouped = Dictionary(grouping: representations, by: \.itemIndex)
+        let items: [NSPasteboardItem] = grouped.keys.sorted().map { index in
+            let item = NSPasteboardItem()
+            for rep in grouped[index] ?? [] {
+                item.setData(rep.data, forType: NSPasteboard.PasteboardType(rep.type))
+            }
+            return item
         }
-        if IsSecureEventInputEnabled() {
-            return .copiedOnly(reason: "Secure Input is on in another app")
-        }
-        postCommandV()
-        return .pasted
+        return write(items: items)
     }
 
-    private static func postCommandV() {
+    /// Writes plain text only.
+    @discardableResult
+    static func write(plainText: String) -> Int {
+        let item = NSPasteboardItem()
+        item.setString(plainText, forType: .string)
+        return write(items: [item])
+    }
+
+    private static func write(items: [NSPasteboardItem]) -> Int {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        let marked = items.isEmpty ? [NSPasteboardItem()] : items
+        marked[0].setData(Data(), forType: NSPasteboard.PasteboardType(AppIdentity.ownPasteboardMarker))
+        pasteboard.writeObjects(marked)
+        return pasteboard.changeCount
+    }
+
+    /// Sends ⌘V if allowed. Call after the panel is hidden.
+    static func pasteIntoFrontApp() -> Outcome {
+        guard isTrusted else { return .copiedOnly(.noAccessibility) }
+        if IsSecureEventInputEnabled() { return .copiedOnly(.secureInput) }
         let source = CGEventSource(stateID: .combinedSessionState)
         let keyV = CGKeyCode(kVK_ANSI_V)
         let keyDown = CGEvent(keyboardEventSource: source, virtualKey: keyV, keyDown: true)
@@ -47,5 +68,6 @@ enum Paster {
         keyUp?.flags = .maskCommand
         keyDown?.post(tap: .cgAnnotatedSessionEventTap)
         keyUp?.post(tap: .cgAnnotatedSessionEventTap)
+        return .pasted
     }
 }

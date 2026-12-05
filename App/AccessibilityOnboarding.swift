@@ -14,7 +14,7 @@ final class AccessibilityOnboarding {
         show()
     }
 
-    private func show() {
+    func show() {
         if window == nil {
             let view = AccessibilityOnboardingView(model: model) { [weak self] in self?.close() }
             let window = NSWindow(

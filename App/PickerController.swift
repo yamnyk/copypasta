@@ -1,103 +1,165 @@
 import AppKit
-import Carbon.HIToolbox
+import CopypastaCore
 import SwiftUI
 
-/// Shows and hides the picker strip. Step 1 spike: one hard-coded item.
+/// Shows and hides the picker strip and routes its keys.
 @MainActor
 final class PickerController {
+    private let model: AppModel
+    private let state = PickerState()
     private var panel: PickerPanel?
-    private let spikeText = "copypasta spike ✓ — pasted at "
-    private let model = SpikeModel()
+    private var keyMonitor: Any?
+    var onOpenSettings: (() -> Void)?
+
+    init(model: AppModel) {
+        self.model = model
+    }
+
+    var isVisible: Bool { panel?.isVisible ?? false }
 
     func toggle() {
-        if let panel, panel.isVisible {
+        if isVisible {
             hide()
         } else {
             show()
         }
     }
 
-    private func show() {
-        let screen = screenUnderCursor()
-        let frame = screen.visibleFrame
-        let height: CGFloat = 290
-        let rect = NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: height)
-
-        let panel = self.panel ?? makePanel(rect: rect)
-        panel.setFrame(rect, display: true)
-        model.status = Paster.isTrusted ? "Return pastes · Esc closes" : "No Accessibility access: Return copies only"
-        // Become key without activating the app: the previous app stays frontmost.
-        panel.makeKeyAndOrderFront(nil)
+    func show() {
+        state.reset()
+        model.reload()
+        let rect = targetFrame()
+        let panel = self.panel ?? makePanel()
         self.panel = panel
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if reduceMotion {
+            panel.setFrame(rect, display: true)
+            panel.alphaValue = 0
+        } else {
+            panel.setFrame(rect.offsetBy(dx: 0, dy: -rect.height), display: true)
+            panel.alphaValue = 1
+        }
+        // Become key without activating copypasta: the previous app stays frontmost.
+        panel.makeKeyAndOrderFront(nil)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.15
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            if reduceMotion {
+                panel.animator().alphaValue = 1
+            } else {
+                panel.animator().setFrame(rect, display: true)
+            }
+        }
+        installKeyMonitor()
     }
 
-    private func hide() {
+    func hide() {
+        removeKeyMonitor()
         panel?.orderOut(nil)
+        state.revealed = []
     }
 
-    private func makePanel(rect: NSRect) -> PickerPanel {
-        let panel = PickerPanel(contentRect: rect)
-        panel.contentView = NSHostingView(rootView: SpikeStripView(model: model))
-        panel.onKeyDown = { [weak self] event in self?.handle(event) ?? false }
+    private func targetFrame() -> NSRect {
+        let mouse = NSEvent.mouseLocation
+        let screen =
+            NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
+        let frame = screen.visibleFrame
+        let height = min(model.settings.stripHeight, frame.height * 0.8)
+        return NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: height)
+    }
+
+    private func makePanel() -> PickerPanel {
+        let panel = PickerPanel(contentRect: targetFrame())
+        let view = PickerView(
+            model: model,
+            state: state,
+            onPaste: { [weak self] item, plain in self?.paste(item, plainText: plain) },
+            onResize: { [weak self] delta in self?.resize(by: delta) },
+            onOpenSettings: { [weak self] in
+                self?.hide()
+                self?.onOpenSettings?()
+            }
+        )
+        panel.contentView = NSHostingView(rootView: view)
+        panel.onResignKey = { [weak self] in self?.hide() }
         return panel
     }
 
-    private func handle(_ event: NSEvent) -> Bool {
-        switch Int(event.keyCode) {
-        case kVK_Escape:
-            hide()
-            return true
-        case kVK_Return, kVK_ANSI_KeypadEnter:
-            paste()
-            return true
-        default:
+    private func resize(by delta: CGFloat) {
+        guard let panel else { return }
+        let range = AppSettings.stripHeightRange
+        let height = min(max(panel.frame.height + delta, range.lowerBound), range.upperBound)
+        var frame = panel.frame
+        frame.size.height = height
+        panel.setFrame(frame, display: true)
+        model.settings.stripHeight = height
+    }
+
+    // MARK: Keys
+
+    private func installKeyMonitor() {
+        removeKeyMonitor()
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let keyCode = Int(event.keyCode)
+            let modifiers = event.modifierFlags
+            let handled = MainActor.assumeIsolated {
+                guard let self, self.isVisible else { return false }
+                return self.handle(keyCode: keyCode, modifiers: modifiers)
+            }
+            return handled ? nil : event
+        }
+    }
+
+    private func removeKeyMonitor() {
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
+    }
+
+    /// Returns true when the key was handled here (and must not reach the search field).
+    private func handle(keyCode: Int, modifiers: NSEvent.ModifierFlags) -> Bool {
+        guard let action = PickerKey.action(keyCode: keyCode, modifiers: modifiers) else {
             return false
         }
-    }
-
-    private func paste() {
-        let text = spikeText + Date().formatted(date: .omitted, time: .standard)
-        hide()
-        // Let the window server finish hiding the panel before posting ⌘V.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            switch Paster.paste(text: text) {
-            case .pasted:
-                break
-            case .copiedOnly(let reason):
-                // Access is requested only at launch (onboarding window); here the item is just copied.
-                NSLog("copypasta: copied only (%@)", reason)
+        let items = state.filtered(model.items)
+        switch action {
+        case .previous, .next, .select:
+            moveSelection(action, count: items.count)
+        case .paste(let plain):
+            if items.indices.contains(state.selectedIndex) { paste(items[state.selectedIndex], plainText: plain) }
+        case .delete:
+            if items.indices.contains(state.selectedIndex) {
+                model.delete(items[state.selectedIndex])
+                state.selectedIndex = min(state.selectedIndex, max(state.filtered(model.items).count - 1, 0))
+            }
+        case .escape:
+            if state.query.isEmpty {
+                hide()
+            } else {
+                state.query = ""
+                state.selectedIndex = 0
             }
         }
+        return true
     }
 
-    private func screenUnderCursor() -> NSScreen {
-        let mouse = NSEvent.mouseLocation
-        return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
-    }
-}
-
-@MainActor
-@Observable
-final class SpikeModel {
-    var status = ""
-}
-
-private struct SpikeStripView: View {
-    let model: SpikeModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(model.status).font(.caption).foregroundStyle(.secondary)
-            RoundedRectangle(cornerRadius: 14)
-                .fill(.background)
-                .overlay(alignment: .topLeading) {
-                    Text("copypasta spike ✓").padding(12)
-                }
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.accentColor, lineWidth: 3))
-                .frame(width: 220, height: 220)
+    private func moveSelection(_ action: PickerKey, count: Int) {
+        switch action {
+        case .previous:
+            state.selectedIndex = max(0, state.selectedIndex - 1)
+        case .next:
+            state.selectedIndex = min(max(count - 1, 0), state.selectedIndex + 1)
+        case .select(let index) where index < count:
+            state.selectedIndex = index
+        default:
+            break
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.regularMaterial)
+    }
+
+    private func paste(_ item: ClipSummary, plainText: Bool) {
+        hide()
+        // Let the window server finish hiding the panel before posting ⌘V.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            self?.model.paste(item, plainText: plainText)
+        }
     }
 }

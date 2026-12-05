@@ -26,6 +26,7 @@
 /* Begin PBXFileReference section */
 		81918909E83595C8F4212CCC /* copypasta.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = copypasta.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AF768ADD8C1E79EC20DD3E8 /* copypastaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = copypastaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E7E7CA9F4DF8A3E05631F826 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		6008684A0099FDF8FE149C4F /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -77,6 +78,7 @@
 		7173545D75AC56744F55E81B /* Config */ = {
 			isa = PBXGroup;
 			children = (
+				E7E7CA9F4DF8A3E05631F826 /* Info.plist */,
 				6008684A0099FDF8FE149C4F /* Signing.xcconfig */,
 			);
 			path = Config;
@@ -293,6 +295,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = copypasta;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
@@ -314,6 +317,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = copypasta;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
