@@ -10,6 +10,8 @@ enum PickerKey: Equatable {
     case select(index: Int)
     case delete
     case escape
+    /// ⌘− turns compact mode on, ⌘= (or ⌘+) turns it off.
+    case compact(Bool)
 
     private static let digitKeyCodes = [
         kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9,
@@ -25,6 +27,11 @@ enum PickerKey: Equatable {
         case kVK_Escape: return .escape
         case kVK_Delete where mods == .command: return .delete
         default: break
+        }
+        // ⌘− / ⌘= (⌘+ with Shift). Without ⌘ these keys type into search.
+        if mods == .command || mods == [.command, .shift] {
+            if keyCode == kVK_ANSI_Minus || keyCode == kVK_ANSI_KeypadMinus { return .compact(true) }
+            if keyCode == kVK_ANSI_Equal || keyCode == kVK_ANSI_KeypadPlus { return .compact(false) }
         }
         if mods == .command, let index = digitKeyCodes.firstIndex(of: keyCode) {
             return .select(index: index)

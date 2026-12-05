@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        model.settings.applyAppearance()
+        Sticker.registerFonts()
         model.onToast = { [weak self] message in self?.toast.show(message) }
         model.start()
         hotkey.onTogglePicker = { [weak self] in self?.picker.toggle() }

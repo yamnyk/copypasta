@@ -26,7 +26,7 @@ final class PickerController {
     }
 
     func show() {
-        state.reset()
+        state.reset(compact: model.settings.compactByDefault)
         model.reload()
         let rect = targetFrame()
         let panel = self.panel ?? makePanel()
@@ -59,12 +59,14 @@ final class PickerController {
         state.revealed = []
     }
 
-    private func targetFrame() -> NSRect {
+    /// The strip's frame on `screen`, or on the screen under the mouse.
+    private func targetFrame(on screen: NSScreen? = nil) -> NSRect {
         let mouse = NSEvent.mouseLocation
         let screen =
-            NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
+            screen ?? NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+            ?? NSScreen.screens[0]
         let frame = screen.visibleFrame
-        let height = min(model.settings.stripHeight, frame.height * 0.8)
+        let height = min(model.settings.stripHeight(compact: state.isCompact), frame.height * 0.8)
         return NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: height)
     }
 
@@ -75,6 +77,10 @@ final class PickerController {
             state: state,
             onPaste: { [weak self] item, plain in self?.paste(item, plainText: plain) },
             onResize: { [weak self] delta in self?.resize(by: delta) },
+            onToggleCompact: { [weak self] in
+                guard let self else { return }
+                self.setCompact(!self.state.isCompact)
+            },
             onOpenSettings: { [weak self] in
                 self?.hide()
                 self?.onOpenSettings?()
@@ -87,12 +93,29 @@ final class PickerController {
 
     private func resize(by delta: CGFloat) {
         guard let panel else { return }
-        let range = AppSettings.stripHeightRange
+        let range = AppSettings.stripHeightRange(compact: state.isCompact)
         let height = min(max(panel.frame.height + delta, range.lowerBound), range.upperBound)
         var frame = panel.frame
         frame.size.height = height
         panel.setFrame(frame, display: true)
-        model.settings.stripHeight = height
+        model.settings.setStripHeight(height, compact: state.isCompact)
+    }
+
+    /// Sets compact mode for this opening only and animates the strip to that mode's height.
+    private func setCompact(_ compact: Bool) {
+        guard state.isCompact != compact else { return }
+        state.isCompact = compact
+        guard let panel else { return }
+        let rect = targetFrame(on: panel.screen)
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            panel.setFrame(rect, display: true)
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.15
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().setFrame(rect, display: true)
+        }
     }
 
     // MARK: Keys
@@ -131,6 +154,8 @@ final class PickerController {
                 model.delete(items[state.selectedIndex])
                 state.selectedIndex = min(state.selectedIndex, max(state.filtered(model.items).count - 1, 0))
             }
+        case .compact(let compact):
+            setCompact(compact)
         case .escape:
             if state.query.isEmpty {
                 hide()

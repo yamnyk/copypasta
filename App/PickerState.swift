@@ -10,12 +10,15 @@ final class PickerState {
     var selectedIndex = 0
     /// Sensitive cards the user revealed with the eye button. Cleared when the picker closes.
     var revealed: Set<UUID> = []
+    /// Compact mode for this opening of the picker; starts from the "compact by default" setting.
+    var isCompact = false
 
     func filtered(_ items: [ClipSummary]) -> [ClipSummary] {
         PickerFilter.apply(query: query, to: items)
     }
 
-    func reset() {
+    func reset(compact: Bool = false) {
+        isCompact = compact
         query = ""
         selectedIndex = 0
         revealed = []

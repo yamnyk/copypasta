@@ -1,12 +1,12 @@
 # Plan-prompt working files (prompts, DA log, status, deferred)
-.plan/
+.plan/**/*
 
 # Xcode / SwiftPM
-xcuserdata/
-DerivedData/
-build/
-.build/
-.swiftpm/
+xcuserdata/**/*
+DerivedData/**/*
+build/**/*
+.build/**/*
+.swiftpm/**/*
 *.xcuserstate
 
 # Signing material and keys: never commit
@@ -18,7 +18,7 @@ sparkle_private*
 
 # Release artifacts
 *.dmg
-dist/
+dist/**/*
 
 # macOS
 .DS_Store

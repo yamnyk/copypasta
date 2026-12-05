@@ -7,11 +7,6 @@ import ServiceManagement
 @MainActor
 @Observable
 final class AppSettings {
-    enum Appearance: String, CaseIterable, Identifiable {
-        case system, light, dark
-        var id: String { rawValue }
-    }
-
     enum Language: String, CaseIterable, Identifiable {
         case system, ukrainian, english
         var id: String { rawValue }
@@ -31,13 +26,25 @@ final class AppSettings {
         static let sensitiveLifetimeMinutes = "sensitiveLifetimeMinutes"
         static let maxItemMegabytes = "maxItemMegabytes"
         static let skipTransient = "skipTransient"
-        static let appearance = "appearance"
+        /// Removed setting; its stale value is deleted at launch.
+        static let legacyAppearance = "appearance"
         static let language = "appLanguage"
         static let stripHeight = "stripHeight"
+        static let compactStripHeight = "compactStripHeight"
+        static let compactByDefault = "compactByDefault"
+        static let backgroundTint = "backgroundTint"
     }
 
-    static let stripHeightRange: ClosedRange<Double> = 220...600
-    static let defaultStripHeight: Double = 290
+    static let maxStripHeight: Double = 600
+    static let stripHeightRange: ClosedRange<Double> = StickerMetrics.normalMinHeight...maxStripHeight
+    static let defaultStripHeight: Double = StickerMetrics.normalMinHeight
+    static let compactStripHeightRange: ClosedRange<Double> = StickerMetrics.compactMinHeight...maxStripHeight
+    static let defaultCompactStripHeight: Double = StickerMetrics.compactMinHeight
+    static let defaultBackgroundTint: Double = 0.85
+
+    static func stripHeightRange(compact: Bool) -> ClosedRange<Double> {
+        compact ? compactStripHeightRange : stripHeightRange
+    }
 
     private let defaults: UserDefaults
 
@@ -47,12 +54,6 @@ final class AppSettings {
     }
     var maxItemMegabytes: Int { didSet { defaults.set(maxItemMegabytes, forKey: Key.maxItemMegabytes) } }
     var skipTransient: Bool { didSet { defaults.set(skipTransient, forKey: Key.skipTransient) } }
-    var appearance: Appearance {
-        didSet {
-            defaults.set(appearance.rawValue, forKey: Key.appearance)
-            applyAppearance()
-        }
-    }
     var language: Language {
         didSet {
             defaults.set(language.rawValue, forKey: Key.language)
@@ -60,6 +61,15 @@ final class AppSettings {
         }
     }
     var stripHeight: Double { didSet { defaults.set(stripHeight, forKey: Key.stripHeight) } }
+    var compactStripHeight: Double {
+        didSet { defaults.set(compactStripHeight, forKey: Key.compactStripHeight) }
+    }
+    /// The picker opens in compact mode (hint bar hidden, smaller cards).
+    var compactByDefault: Bool { didSet { defaults.set(compactByDefault, forKey: Key.compactByDefault) } }
+    /// How black the picker background is, 0...1, laid over the blur.
+    var backgroundTint: Double {
+        didSet { defaults.set(backgroundTint, forKey: Key.backgroundTint) }
+    }
 
     /// Capture is paused until this date (`distantFuture` = until resumed). Not persisted.
     var pausedUntil: Date?
@@ -81,12 +91,18 @@ final class AppSettings {
             to: SettingRanges.maxItemMegabytes
         )
         skipTransient = defaults.bool(forKey: Key.skipTransient)
-        appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
+        defaults.removeObject(forKey: Key.legacyAppearance)
         let language = Language(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .ukrainian
         self.language = language
         launchLanguage = language
         let height = defaults.object(forKey: Key.stripHeight) as? Double ?? Self.defaultStripHeight
-        stripHeight = min(max(height, Self.stripHeightRange.lowerBound), Self.stripHeightRange.upperBound)
+        stripHeight = Self.clamp(height, to: Self.stripHeightRange)
+        let compactHeight =
+            defaults.object(forKey: Key.compactStripHeight) as? Double ?? Self.defaultCompactStripHeight
+        compactStripHeight = Self.clamp(compactHeight, to: Self.compactStripHeightRange)
+        compactByDefault = defaults.bool(forKey: Key.compactByDefault)
+        let tint = defaults.object(forKey: Key.backgroundTint) as? Double ?? Self.defaultBackgroundTint
+        backgroundTint = Self.clamp(tint, to: 0...1)
     }
 
     var isPaused: Bool {
@@ -96,12 +112,10 @@ final class AppSettings {
 
     var maxItemBytes: Int { maxItemMegabytes * 1024 * 1024 }
 
-    func applyAppearance() {
-        switch appearance {
-        case .system: NSApp.appearance = nil
-        case .light: NSApp.appearance = NSAppearance(named: .aqua)
-        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
-        }
+    func stripHeight(compact: Bool) -> Double { compact ? compactStripHeight : stripHeight }
+
+    func setStripHeight(_ height: Double, compact: Bool) {
+        if compact { compactStripHeight = height } else { stripHeight = height }
     }
 
     // MARK: Launch at login
@@ -147,7 +161,7 @@ final class AppSettings {
         }
     }
 
-    private static func clamp(_ value: Int, to range: ClosedRange<Int>) -> Int {
+    private static func clamp<T: Comparable>(_ value: T, to range: ClosedRange<T>) -> T {
         min(max(value, range.lowerBound), range.upperBound)
     }
 }

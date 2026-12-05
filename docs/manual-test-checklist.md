@@ -42,7 +42,24 @@ Run on macOS 27 before calling a release done. Tick each line.
 - [ ] Launch at login: after logging out and in, copypasta is running.
 - [ ] Pause capture for 15 minutes from the menu: copies are not saved; **Resume capture** restores it.
 - [ ] Clear history asks for confirmation and empties the strip.
-- [ ] Appearance Light/Dark/System applies at once.
+- [ ] Settings > Appearance has no Light/Dark/System control; `defaults read site.yamnyk.copypasta appearance` says the key does not exist.
+- [ ] **Background tint** at 0%, 85% and 100% visibly changes how black the strip is, on macOS 26+ (Liquid Glass) and, if available, on macOS 14–25.
+- [ ] **Compact mode by default** on: the picker opens compact (180 pt cards, no hint bar).
+
+## Sticker style
+- [ ] With text from Terminal, a 1Password password, an image, a link from Safari and `#FF1F1F` in history, a screenshot of the picker matches `mockup.png` in the sticker-picker plan folder: white top line, black strip, cream cards with ink borders and white rings, ⌘1–⌘5 badges, tilted cards, the selected card straight, lifted, with an acid-yellow outline.
+- [ ] The password card is black with a red ring, a red star, the eye button under the star and an acid countdown; when selected it has both the red ring and the yellow outline.
+- [ ] Each card shows its kind in Unbounded capitals with its size info (characters, image size or bytes) next to it, and the source app icon and name with the time at the bottom.
+- [ ] The top bar shows the configured hotkey as keycaps (change it in Shortcuts and reopen), the search field, item count, compact toggle, pause and settings; the hint bar shows move, paste, plain text, jump to card, delete and close.
+- [ ] ⌘− turns compact mode on and ⌘= (or ⌘+) turns it off; plain − and = still type into search; the hint bar shows "⌘ − компактно".
+- [ ] A wide screenshot and a tall image both fit inside their card, framed, without covering the label or footer.
+- [ ] The compact toggle switches modes for this opening only; each mode remembers its own dragged height; the next opening follows **Compact mode by default**.
+- [ ] At the minimum height of each mode, nothing is clipped: badges, the lifted card and the yellow outline are fully visible.
+- [ ] A strip height saved before this version (e.g. 290 pt) opens at the new minimum.
+- [ ] Reduce Transparency: the strip is solid black and the tint slider has no effect.
+- [ ] Reduce Motion: cards are straight and the selected card does not lift.
+- [ ] Increase Contrast: card labels, size info and app names are full ink (or full paper on the password card), not dimmed.
+- [ ] With the system in light mode, the picker still looks the same (always the sticker style).
 
 ## Persistence and privacy
 - [ ] History survives quitting copypasta and restarting the Mac.
