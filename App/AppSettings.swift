@@ -7,8 +7,9 @@ import ServiceManagement
 @MainActor
 @Observable
 final class AppSettings {
-    enum Appearance: String, CaseIterable, Identifiable {
-        case system, light, dark
+    /// How the picker looks: the sticker style, or the system look from before it.
+    enum PickerStyle: String, CaseIterable, Identifiable {
+        case sticker, system
         var id: String { rawValue }
     }
 
@@ -31,13 +32,37 @@ final class AppSettings {
         static let sensitiveLifetimeMinutes = "sensitiveLifetimeMinutes"
         static let maxItemMegabytes = "maxItemMegabytes"
         static let skipTransient = "skipTransient"
-        static let appearance = "appearance"
+        /// Removed setting; its stale value is deleted at launch.
+        static let legacyAppearance = "appearance"
         static let language = "appLanguage"
         static let stripHeight = "stripHeight"
+        static let compactStripHeight = "compactStripHeight"
+        static let compactByDefault = "compactByDefault"
+        static let backgroundTint = "backgroundTint"
+        static let pickerStyle = "pickerStyle"
     }
 
-    static let stripHeightRange: ClosedRange<Double> = 220...600
-    static let defaultStripHeight: Double = 290
+    static let maxStripHeight: Double = 600
+    static let defaultBackgroundTint: Double = 0.5
+
+    /// The smallest strip that fits the layout of `style` in normal or compact mode.
+    static func minStripHeight(compact: Bool, style: PickerStyle) -> Double {
+        switch style {
+        case .sticker: compact ? StickerMetrics.compactMinHeight : StickerMetrics.normalMinHeight
+        case .system: compact ? SystemMetrics.compactMinHeight : SystemMetrics.normalMinHeight
+        }
+    }
+
+    static func stripHeightRange(compact: Bool, style: PickerStyle) -> ClosedRange<Double> {
+        minStripHeight(compact: compact, style: style)...maxStripHeight
+    }
+
+    /// What a saved height may be: from the lowest minimum of any style up to the maximum, so
+    /// switching styles never loses a height. The active style's minimum applies when it is used.
+    private static func storedRange(compact: Bool) -> ClosedRange<Double> {
+        let lowest = PickerStyle.allCases.map { minStripHeight(compact: compact, style: $0) }.min() ?? 0
+        return lowest...maxStripHeight
+    }
 
     private let defaults: UserDefaults
 
@@ -47,12 +72,6 @@ final class AppSettings {
     }
     var maxItemMegabytes: Int { didSet { defaults.set(maxItemMegabytes, forKey: Key.maxItemMegabytes) } }
     var skipTransient: Bool { didSet { defaults.set(skipTransient, forKey: Key.skipTransient) } }
-    var appearance: Appearance {
-        didSet {
-            defaults.set(appearance.rawValue, forKey: Key.appearance)
-            applyAppearance()
-        }
-    }
     var language: Language {
         didSet {
             defaults.set(language.rawValue, forKey: Key.language)
@@ -60,6 +79,16 @@ final class AppSettings {
         }
     }
     var stripHeight: Double { didSet { defaults.set(stripHeight, forKey: Key.stripHeight) } }
+    var compactStripHeight: Double {
+        didSet { defaults.set(compactStripHeight, forKey: Key.compactStripHeight) }
+    }
+    /// The picker opens in compact mode (hint bar hidden, smaller cards).
+    var compactByDefault: Bool { didSet { defaults.set(compactByDefault, forKey: Key.compactByDefault) } }
+    /// How black the picker background is, 0...1, laid over the blur.
+    var backgroundTint: Double {
+        didSet { defaults.set(backgroundTint, forKey: Key.backgroundTint) }
+    }
+    var pickerStyle: PickerStyle { didSet { defaults.set(pickerStyle.rawValue, forKey: Key.pickerStyle) } }
 
     /// Capture is paused until this date (`distantFuture` = until resumed). Not persisted.
     var pausedUntil: Date?
@@ -81,12 +110,22 @@ final class AppSettings {
             to: SettingRanges.maxItemMegabytes
         )
         skipTransient = defaults.bool(forKey: Key.skipTransient)
-        appearance = Appearance(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
+        defaults.removeObject(forKey: Key.legacyAppearance)
         let language = Language(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .ukrainian
         self.language = language
         launchLanguage = language
-        let height = defaults.object(forKey: Key.stripHeight) as? Double ?? Self.defaultStripHeight
-        stripHeight = min(max(height, Self.stripHeightRange.lowerBound), Self.stripHeightRange.upperBound)
+        let style = PickerStyle(rawValue: defaults.string(forKey: Key.pickerStyle) ?? "") ?? .sticker
+        pickerStyle = style
+        let height =
+            defaults.object(forKey: Key.stripHeight) as? Double ?? Self.minStripHeight(compact: false, style: style)
+        stripHeight = Self.clamp(height, to: Self.storedRange(compact: false))
+        let compactHeight =
+            defaults.object(forKey: Key.compactStripHeight) as? Double
+            ?? Self.minStripHeight(compact: true, style: style)
+        compactStripHeight = Self.clamp(compactHeight, to: Self.storedRange(compact: true))
+        compactByDefault = defaults.bool(forKey: Key.compactByDefault)
+        let tint = defaults.object(forKey: Key.backgroundTint) as? Double ?? Self.defaultBackgroundTint
+        backgroundTint = Self.clamp(tint, to: 0...1)
     }
 
     var isPaused: Bool {
@@ -96,12 +135,19 @@ final class AppSettings {
 
     var maxItemBytes: Int { maxItemMegabytes * 1024 * 1024 }
 
-    func applyAppearance() {
-        switch appearance {
-        case .system: NSApp.appearance = nil
-        case .light: NSApp.appearance = NSAppearance(named: .aqua)
-        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
-        }
+    /// The height to open at: the saved one for the mode, raised to the active style's minimum.
+    func stripHeight(compact: Bool) -> Double {
+        let saved = compact ? compactStripHeight : stripHeight
+        return Self.clamp(saved, to: Self.stripHeightRange(compact: compact, style: pickerStyle))
+    }
+
+    /// Resets the mode's height to the active style's minimum.
+    func resetStripHeight(compact: Bool) {
+        setStripHeight(Self.minStripHeight(compact: compact, style: pickerStyle), compact: compact)
+    }
+
+    func setStripHeight(_ height: Double, compact: Bool) {
+        if compact { compactStripHeight = height } else { stripHeight = height }
     }
 
     // MARK: Launch at login
@@ -147,7 +193,7 @@ final class AppSettings {
         }
     }
 
-    private static func clamp(_ value: Int, to range: ClosedRange<Int>) -> Int {
+    private static func clamp<T: Comparable>(_ value: T, to range: ClosedRange<T>) -> T {
         min(max(value, range.lowerBound), range.upperBound)
     }
 }

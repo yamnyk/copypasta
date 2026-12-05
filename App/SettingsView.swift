@@ -9,14 +9,20 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private var window: NSWindow?
+    /// Called after the window is on screen, with the window; the picker shows a live preview.
+    var onShow: ((NSWindow) -> Void)?
+    /// Called when the window closes.
+    var onClose: (() -> Void)?
 
     init(model: AppModel) {
         self.model = model
     }
 
-    func show() {
+    /// Shows Settings on `screen` (the picker's screen, or the one under the mouse), so the live
+    /// preview strip and Settings are always on the same display.
+    func show(on screen: NSScreen? = nil) {
         if window == nil {
-            let window = NSWindow(
+            let window = SettingsWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 520, height: 420),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
@@ -25,18 +31,42 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window.title = String(localized: "copypasta Settings")
             window.contentView = NSHostingView(rootView: SettingsView(model: model))
             window.isReleasedWhenClosed = false
+            // Follows the user across Spaces, like the preview strip below it.
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             window.delegate = self
             window.center()
             self.window = window
         }
+        if let screen = screen ?? Self.screenUnderMouse { move(to: screen) }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        if let window { onShow?(window) }
+    }
+
+    /// Moves Settings onto `screen` (upper middle) unless it is already there.
+    func move(to screen: NSScreen) {
+        guard let window, window.screen != screen else { return }
+        let area = screen.visibleFrame
+        let size = window.frame.size
+        window.setFrameOrigin(NSPoint(x: area.midX - size.width / 2, y: area.maxY - size.height - area.height * 0.15))
+    }
+
+    private static var screenUnderMouse: NSScreen? {
+        let mouse = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
     }
 
     func windowWillClose(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        onClose?()
     }
+}
+
+/// The Settings window never becomes main, so the picker's live preview can be main and keep
+/// its active Liquid Glass look while Settings has the keyboard.
+private final class SettingsWindow: NSWindow {
+    override var canBecomeMain: Bool { false }
 }
 
 /// Settings: toolbar-style tabs per the design brief.
@@ -231,16 +261,33 @@ private struct AppearanceTab: View {
     var body: some View {
         @Bindable var settings = settings
         Form {
-            Picker("Appearance", selection: $settings.appearance) {
-                Text("System").tag(AppSettings.Appearance.system)
-                Text("Light").tag(AppSettings.Appearance.light)
-                Text("Dark").tag(AppSettings.Appearance.dark)
+            Picker("Style", selection: $settings.pickerStyle) {
+                Text("Sticker").tag(AppSettings.PickerStyle.sticker)
+                Text("System style").tag(AppSettings.PickerStyle.system)
             }
             .pickerStyle(.segmented)
+            LabeledContent("Background tint") {
+                HStack {
+                    Slider(value: $settings.backgroundTint, in: 0...1)
+                        .frame(maxWidth: 220)
+                    Text("\(Int((settings.backgroundTint * 100).rounded()))%")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(width: 40, alignment: .trailing)
+                }
+            }
+            Toggle("Compact mode by default", isOn: $settings.compactByDefault)
             LabeledContent("Strip height") {
                 HStack {
-                    Text("\(Int(settings.stripHeight)) pt").monospacedDigit().foregroundStyle(.secondary)
-                    Button("Reset") { settings.stripHeight = AppSettings.defaultStripHeight }
+                    Text("\(Int(settings.stripHeight(compact: false))) pt").monospacedDigit().foregroundStyle(
+                        .secondary)
+                    Button("Reset") { settings.resetStripHeight(compact: false) }
+                }
+            }
+            LabeledContent("Compact strip height") {
+                HStack {
+                    Text("\(Int(settings.stripHeight(compact: true))) pt").monospacedDigit().foregroundStyle(.secondary)
+                    Button("Reset") { settings.resetStripHeight(compact: true) }
                 }
             }
             Text("Drag the top edge of the strip to change its height.")

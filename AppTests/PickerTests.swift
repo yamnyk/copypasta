@@ -47,6 +47,17 @@ import Testing
         #expect(PickerKey.action(keyCode: kVK_ANSI_1, modifiers: []) == nil)
     }
 
+    @Test func compactKeys() {
+        #expect(PickerKey.action(keyCode: kVK_ANSI_Minus, modifiers: .command) == .compact(true))
+        #expect(PickerKey.action(keyCode: kVK_ANSI_KeypadMinus, modifiers: .command) == .compact(true))
+        #expect(PickerKey.action(keyCode: kVK_ANSI_Equal, modifiers: .command) == .compact(false))
+        #expect(PickerKey.action(keyCode: kVK_ANSI_Equal, modifiers: [.command, .shift]) == .compact(false))
+        #expect(PickerKey.action(keyCode: kVK_ANSI_KeypadPlus, modifiers: .command) == .compact(false))
+        #expect(PickerKey.action(keyCode: kVK_ANSI_Minus, modifiers: []) == nil)
+        #expect(PickerKey.action(keyCode: kVK_ANSI_KeypadMinus, modifiers: []) == nil)
+        #expect(PickerKey.action(keyCode: kVK_ANSI_Equal, modifiers: .shift) == nil)
+    }
+
     @Test func deleteNeedsCommand() {
         #expect(PickerKey.action(keyCode: kVK_Delete, modifiers: .command) == .delete)
         #expect(PickerKey.action(keyCode: kVK_Delete, modifiers: []) == nil)

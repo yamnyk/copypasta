@@ -4,12 +4,12 @@
     "": {
       "shouldTranslate": false
     },
-    "%@, %@, %@, %@": {
+    "%@, %@, %@, %@, %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "%1$@, %2$@, %3$@, %4$@"
+            "value": "%1$@, %2$@, %3$@, %4$@, %5$@"
           }
         }
       },
@@ -221,6 +221,16 @@
         }
       }
     },
+    "Background tint": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тонування фону"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "uk": {
@@ -341,6 +351,56 @@
         }
       }
     },
+    "Compact mode": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компактний режим"
+          }
+        }
+      }
+    },
+    "Compact mode (⌘= to turn off)": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компактний режим (⌘= — вимкнути)"
+          }
+        }
+      }
+    },
+    "Compact mode (⌘−)": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компактний режим (⌘−)"
+          }
+        }
+      }
+    },
+    "Compact mode by default": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компактний режим за замовчуванням"
+          }
+        }
+      }
+    },
+    "Compact strip height": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Висота компактної смуги"
+          }
+        }
+      }
+    },
     "Copied — another app has Secure Input on, press ⌘V": {
       "localizations": {
         "uk": {
@@ -387,16 +447,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Власний розмір"
-          }
-        }
-      }
-    },
-    "Dark": {
-      "localizations": {
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Темний"
           }
         }
       }
@@ -621,16 +671,6 @@
         }
       }
     },
-    "Light": {
-      "localizations": {
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Світлий"
-          }
-        }
-      }
-    },
     "Link": {
       "localizations": {
         "uk": {
@@ -667,6 +707,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нічого не знайдено за «%@» · Esc — очистити"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вимк."
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увімк."
           }
         }
       }
@@ -831,12 +891,12 @@
         }
       }
     },
-    "Search": {
+    "Search…": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пошук"
+            "value": "Шукати…"
           }
         }
       }
@@ -983,6 +1043,16 @@
         }
       }
     },
+    "Sticker": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стікери"
+          }
+        }
+      }
+    },
     "Strip height": {
       "localizations": {
         "uk": {
@@ -993,12 +1063,38 @@
         }
       }
     },
+    "Style": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стиль"
+          }
+        }
+      }
+    },
     "System": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Системна"
+          }
+        }
+      }
+    },
+    "System style": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системний"
           }
         }
       }
@@ -1063,6 +1159,26 @@
         }
       }
     },
+    "close": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "закрити"
+          }
+        }
+      }
+    },
+    "compact": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "компактно"
+          }
+        }
+      }
+    },
     "copypasta Settings": {
       "localizations": {
         "uk": {
@@ -1103,12 +1219,62 @@
         }
       }
     },
+    "delete": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "видалити"
+          }
+        }
+      }
+    },
+    "jump to card": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "одразу до картки"
+          }
+        }
+      }
+    },
+    "move": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вибір"
+          }
+        }
+      }
+    },
     "now": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "щойно"
+          }
+        }
+      }
+    },
+    "paste": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вставити"
+          }
+        }
+      }
+    },
+    "plain text": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "чистий текст"
           }
         }
       }
