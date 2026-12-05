@@ -10,7 +10,7 @@ A free, open-source clipboard history for macOS. It keeps your last copies (10, 
 
 - **⌘C** works as usual; every copy is saved to an encrypted local history.
 - **⌘V** works as usual and pastes the latest copy.
-- **⌃⌘V** (configurable) opens a strip of cards at the bottom of the screen. Pick one with the arrow keys, ⌘1–9, search or the mouse, and it pastes into the app you were in. **Settings > Appearance** sets how dark the strip's background is (Background tint) and whether it opens in compact mode (smaller cards, no key hints); the button in the strip's top bar, or ⌘− and ⌘=, switches compact mode for that one opening.
+- **⌃⌘V** (configurable) opens a strip of cards at the bottom of the screen. Pick one with the arrow keys, ⌘1–9, search or the mouse, and it pastes into the app you were in. **Settings > Appearance** switches between the sticker style and the plain system look (Style), sets how dark the strip's background is (Background tint) and whether it opens in compact mode (smaller cards, no key hints); the button in the strip's top bar, or ⌘− and ⌘=, switches compact mode for that one opening.
 
 Supports macOS 14 Sonoma through macOS 27, on Apple silicon and Intel. The UI is in Ukrainian by default, with English available in Settings.
 

@@ -1043,6 +1043,16 @@
         }
       }
     },
+    "Sticker": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стікери"
+          }
+        }
+      }
+    },
     "Strip height": {
       "localizations": {
         "uk": {
@@ -1053,12 +1063,38 @@
         }
       }
     },
+    "Style": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стиль"
+          }
+        }
+      }
+    },
     "System": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Системна"
+          }
+        }
+      }
+    },
+    "System style": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системний"
           }
         }
       }

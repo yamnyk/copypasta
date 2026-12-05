@@ -66,12 +66,46 @@ enum StickerMetrics {
     static func tilt(index: Int) -> Angle { .degrees(index.isMultiple(of: 2) ? -1.2 : 1) }
 }
 
-/// A keyboard key drawn like the landing page's `kbd`.
+/// Sizes of the System style (the look from before the sticker restyle), for its minimum heights.
+enum SystemMetrics {
+    static let resizeHandle: CGFloat = 14
+    static let topBar: CGFloat = 38
+    static let cardsTopPadding: CGFloat = 8
+    static let cardsBottomPadding: CGFloat = 16
+    static let hintBar: CGFloat = 36
+
+    static var chrome: CGFloat { resizeHandle + topBar + cardsTopPadding + cardsBottomPadding }
+    static var normalMinHeight: Double { Double(chrome + StickerMetrics.cardSide + hintBar) }
+    static var compactMinHeight: Double { Double(chrome + StickerMetrics.compactCardSide) }
+}
+
+extension EnvironmentValues {
+    /// The picker style, for shared pieces like keycaps and the hint bar.
+    @Entry var pickerStyle: AppSettings.PickerStyle = .sticker
+}
+
+/// A keyboard key: the landing page's `kbd` in the sticker style, a small system badge (the
+/// old ⌘N badge look) in the System style.
 struct KeycapView: View {
     let label: String
     var minWidth: CGFloat = 26
+    @Environment(\.pickerStyle) private var style
 
     var body: some View {
+        if style == .sticker {
+            sticker
+        } else {
+            Text(verbatim: label)
+                .font(.caption.monospaced().weight(.semibold))
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .frame(minWidth: 20)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var sticker: some View {
         Text(verbatim: label)
             .font(Sticker.mono(12, weight: .bold))
             .foregroundStyle(Sticker.ink)

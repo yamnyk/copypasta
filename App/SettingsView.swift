@@ -231,6 +231,11 @@ private struct AppearanceTab: View {
     var body: some View {
         @Bindable var settings = settings
         Form {
+            Picker("Style", selection: $settings.pickerStyle) {
+                Text("Sticker").tag(AppSettings.PickerStyle.sticker)
+                Text("System style").tag(AppSettings.PickerStyle.system)
+            }
+            .pickerStyle(.segmented)
             LabeledContent("Background tint") {
                 HStack {
                     Slider(value: $settings.backgroundTint, in: 0...1)
@@ -244,14 +249,15 @@ private struct AppearanceTab: View {
             Toggle("Compact mode by default", isOn: $settings.compactByDefault)
             LabeledContent("Strip height") {
                 HStack {
-                    Text("\(Int(settings.stripHeight)) pt").monospacedDigit().foregroundStyle(.secondary)
-                    Button("Reset") { settings.stripHeight = AppSettings.defaultStripHeight }
+                    Text("\(Int(settings.stripHeight(compact: false))) pt").monospacedDigit().foregroundStyle(
+                        .secondary)
+                    Button("Reset") { settings.resetStripHeight(compact: false) }
                 }
             }
             LabeledContent("Compact strip height") {
                 HStack {
-                    Text("\(Int(settings.compactStripHeight)) pt").monospacedDigit().foregroundStyle(.secondary)
-                    Button("Reset") { settings.compactStripHeight = AppSettings.defaultCompactStripHeight }
+                    Text("\(Int(settings.stripHeight(compact: true))) pt").monospacedDigit().foregroundStyle(.secondary)
+                    Button("Reset") { settings.resetStripHeight(compact: true) }
                 }
             }
             Text("Drag the top edge of the strip to change its height.")

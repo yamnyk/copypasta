@@ -93,7 +93,7 @@ final class PickerController {
 
     private func resize(by delta: CGFloat) {
         guard let panel else { return }
-        let range = AppSettings.stripHeightRange(compact: state.isCompact)
+        let range = AppSettings.stripHeightRange(compact: state.isCompact, style: model.settings.pickerStyle)
         let height = min(max(panel.frame.height + delta, range.lowerBound), range.upperBound)
         var frame = panel.frame
         frame.size.height = height

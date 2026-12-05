@@ -263,7 +263,7 @@ struct CardView: View {
     }
 }
 
-private struct RichTextPreview: View {
+struct RichTextPreview: View {
     let item: ClipSummary
     let store: ItemStore?
     let model: AppModel
@@ -285,7 +285,7 @@ private struct RichTextPreview: View {
     }
 }
 
-private struct FilePreview: View {
+struct FilePreview: View {
     let paths: [String]
     let query: String
 

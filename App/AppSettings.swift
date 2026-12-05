@@ -7,6 +7,12 @@ import ServiceManagement
 @MainActor
 @Observable
 final class AppSettings {
+    /// How the picker looks: the sticker style, or the system look from before it.
+    enum PickerStyle: String, CaseIterable, Identifiable {
+        case sticker, system
+        var id: String { rawValue }
+    }
+
     enum Language: String, CaseIterable, Identifiable {
         case system, ukrainian, english
         var id: String { rawValue }
@@ -33,17 +39,29 @@ final class AppSettings {
         static let compactStripHeight = "compactStripHeight"
         static let compactByDefault = "compactByDefault"
         static let backgroundTint = "backgroundTint"
+        static let pickerStyle = "pickerStyle"
     }
 
     static let maxStripHeight: Double = 600
-    static let stripHeightRange: ClosedRange<Double> = StickerMetrics.normalMinHeight...maxStripHeight
-    static let defaultStripHeight: Double = StickerMetrics.normalMinHeight
-    static let compactStripHeightRange: ClosedRange<Double> = StickerMetrics.compactMinHeight...maxStripHeight
-    static let defaultCompactStripHeight: Double = StickerMetrics.compactMinHeight
     static let defaultBackgroundTint: Double = 0.85
 
-    static func stripHeightRange(compact: Bool) -> ClosedRange<Double> {
-        compact ? compactStripHeightRange : stripHeightRange
+    /// The smallest strip that fits the layout of `style` in normal or compact mode.
+    static func minStripHeight(compact: Bool, style: PickerStyle) -> Double {
+        switch style {
+        case .sticker: compact ? StickerMetrics.compactMinHeight : StickerMetrics.normalMinHeight
+        case .system: compact ? SystemMetrics.compactMinHeight : SystemMetrics.normalMinHeight
+        }
+    }
+
+    static func stripHeightRange(compact: Bool, style: PickerStyle) -> ClosedRange<Double> {
+        minStripHeight(compact: compact, style: style)...maxStripHeight
+    }
+
+    /// What a saved height may be: from the lowest minimum of any style up to the maximum, so
+    /// switching styles never loses a height. The active style's minimum applies when it is used.
+    private static func storedRange(compact: Bool) -> ClosedRange<Double> {
+        let lowest = PickerStyle.allCases.map { minStripHeight(compact: compact, style: $0) }.min() ?? 0
+        return lowest...maxStripHeight
     }
 
     private let defaults: UserDefaults
@@ -70,6 +88,7 @@ final class AppSettings {
     var backgroundTint: Double {
         didSet { defaults.set(backgroundTint, forKey: Key.backgroundTint) }
     }
+    var pickerStyle: PickerStyle { didSet { defaults.set(pickerStyle.rawValue, forKey: Key.pickerStyle) } }
 
     /// Capture is paused until this date (`distantFuture` = until resumed). Not persisted.
     var pausedUntil: Date?
@@ -95,11 +114,15 @@ final class AppSettings {
         let language = Language(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .ukrainian
         self.language = language
         launchLanguage = language
-        let height = defaults.object(forKey: Key.stripHeight) as? Double ?? Self.defaultStripHeight
-        stripHeight = Self.clamp(height, to: Self.stripHeightRange)
+        let style = PickerStyle(rawValue: defaults.string(forKey: Key.pickerStyle) ?? "") ?? .sticker
+        pickerStyle = style
+        let height =
+            defaults.object(forKey: Key.stripHeight) as? Double ?? Self.minStripHeight(compact: false, style: style)
+        stripHeight = Self.clamp(height, to: Self.storedRange(compact: false))
         let compactHeight =
-            defaults.object(forKey: Key.compactStripHeight) as? Double ?? Self.defaultCompactStripHeight
-        compactStripHeight = Self.clamp(compactHeight, to: Self.compactStripHeightRange)
+            defaults.object(forKey: Key.compactStripHeight) as? Double
+            ?? Self.minStripHeight(compact: true, style: style)
+        compactStripHeight = Self.clamp(compactHeight, to: Self.storedRange(compact: true))
         compactByDefault = defaults.bool(forKey: Key.compactByDefault)
         let tint = defaults.object(forKey: Key.backgroundTint) as? Double ?? Self.defaultBackgroundTint
         backgroundTint = Self.clamp(tint, to: 0...1)
@@ -112,7 +135,16 @@ final class AppSettings {
 
     var maxItemBytes: Int { maxItemMegabytes * 1024 * 1024 }
 
-    func stripHeight(compact: Bool) -> Double { compact ? compactStripHeight : stripHeight }
+    /// The height to open at: the saved one for the mode, raised to the active style's minimum.
+    func stripHeight(compact: Bool) -> Double {
+        let saved = compact ? compactStripHeight : stripHeight
+        return Self.clamp(saved, to: Self.stripHeightRange(compact: compact, style: pickerStyle))
+    }
+
+    /// Resets the mode's height to the active style's minimum.
+    func resetStripHeight(compact: Bool) {
+        setStripHeight(Self.minStripHeight(compact: compact, style: pickerStyle), compact: compact)
+    }
 
     func setStripHeight(_ height: Double, compact: Bool) {
         if compact { compactStripHeight = height } else { stripHeight = height }

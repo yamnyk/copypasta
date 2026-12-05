@@ -61,6 +61,15 @@ Run on macOS 27 before calling a release done. Tick each line.
 - [ ] Increase Contrast: card labels, size info and app names are full ink (or full paper on the password card), not dimmed.
 - [ ] With the system in light mode, the picker still looks the same (always the sticker style).
 
+## Style switch
+- [ ] Settings > Appearance > Style is **Стікери** (Sticker) on a fresh install and after updating.
+- [ ] **Системний** (System): the picker looks like v0.1 — glass or material strip, plain rounded cards with an accent border, system fonts, app icon and kind capsule on top, size and ⌘N at the bottom; no white top line.
+- [ ] System style follows the system: light strip in light mode, dark in dark mode.
+- [ ] System style, Background tint 0%: pure glass; 85%: mostly the window colour; Reduce Transparency: solid window colour.
+- [ ] System style: compact mode (button, ⌘−/⌘=), the hint bar and the hotkey keycaps work, drawn as small system badges.
+- [ ] A strip height dragged in System style (below 394 pt) is kept when switching to Sticker and back; Sticker opens at its own minimum meanwhile.
+- [ ] Switching back to **Стікери** restores the sticker look unchanged.
+
 ## Persistence and privacy
 - [ ] History survives quitting copypasta and restarting the Mac.
 - [ ] `strings ~/Library/Application\ Support/copypasta/history.sqlite | grep <something you copied>` finds nothing.

@@ -2,8 +2,10 @@ import CopypastaCore
 import KeyboardShortcuts
 import SwiftUI
 
-/// The strip: a white top line, a top bar with the hotkey and search, the cards (newest first)
-/// and, outside compact mode, a bar of key hints. Styled after the landing page.
+/// The strip: a top bar with the hotkey and search, the cards (newest first) and, outside
+/// compact mode, a bar of key hints. Drawn in the sticker style (after the landing page, with a
+/// white top line, always dark) or the System style (the look from before it, follows light and
+/// dark mode), per Settings > Appearance > Style.
 struct PickerView: View {
     let model: AppModel
     @Bindable var state: PickerState
@@ -14,15 +16,25 @@ struct PickerView: View {
 
     @FocusState private var searchFocused: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var systemScheme
+
+    private var style: AppSettings.PickerStyle { model.settings.pickerStyle }
+    private var isSticker: Bool { style == .sticker }
 
     var body: some View {
         let items = state.filtered(model.items)
         VStack(spacing: 0) {
-            Rectangle()
-                .fill(Sticker.white)
-                .frame(height: StickerMetrics.topLine)
+            if isSticker {
+                Rectangle()
+                    .fill(Sticker.white)
+                    .frame(height: StickerMetrics.topLine)
+            }
             ResizeHandle(onResize: onResize)
-            topBar(count: items.count)
+            if isSticker {
+                topBar(count: items.count)
+            } else {
+                systemTopBar(count: items.count)
+            }
             if items.isEmpty {
                 emptyState
             } else {
@@ -33,8 +45,11 @@ struct PickerView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { stripBackground }
-        .environment(\.colorScheme, .dark)
+        .background {
+            if isSticker { stripBackground } else { systemBackground }
+        }
+        .environment(\.colorScheme, isSticker ? .dark : systemScheme)
+        .environment(\.pickerStyle, style)
         .onAppear { searchFocused = true }
         .onChange(of: state.query) { state.selectedIndex = 0 }
     }
@@ -53,6 +68,80 @@ struct PickerView: View {
                 Color.black.opacity(tint)
             }
         }
+    }
+
+    /// System style: glass or material as before the sticker restyle, with the window colour laid
+    /// over it at the chosen tint (0% is pure glass). Reduce Transparency gives the window colour.
+    @ViewBuilder private var systemBackground: some View {
+        let window = Color(nsColor: .windowBackgroundColor)
+        if reduceTransparency {
+            window
+        } else if #available(macOS 26, *) {
+            ZStack {
+                Color.clear.glassEffect(.regular, in: .rect(cornerRadius: 0))
+                window.opacity(model.settings.backgroundTint)
+            }
+        } else {
+            ZStack {
+                Rectangle().fill(.regularMaterial)
+                window.opacity(model.settings.backgroundTint)
+            }
+        }
+    }
+
+    /// System style top bar: the bar from before the sticker restyle, plus the hotkey caps and the
+    /// compact toggle.
+    private func systemTopBar(count: Int) -> some View {
+        HStack(spacing: 12) {
+            HotkeyCaps()
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search…", text: $state.query)
+                    .textFieldStyle(.plain)
+                    .focused($searchFocused)
+                    .frame(maxWidth: 320)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+
+            if model.settings.isPaused {
+                Label("Capture paused", systemImage: "pause.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+            Spacer()
+            Text("\(count) items")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            compactButton.buttonStyle(.borderless)
+            Button {
+                model.settings.isPaused ? model.resume() : model.pause(minutes: nil)
+            } label: {
+                Image(systemName: model.settings.isPaused ? "play.fill" : "pause.fill")
+            }
+            .buttonStyle(.borderless)
+            .help(model.settings.isPaused ? Text("Resume capture") : Text("Pause capture"))
+            Button(action: onOpenSettings) {
+                Image(systemName: "gearshape")
+            }
+            .buttonStyle(.borderless)
+            .help(Text("Settings"))
+        }
+        .padding(.horizontal, 16)
+        .frame(height: SystemMetrics.topBar)
+    }
+
+    private var compactButton: some View {
+        Button(action: onToggleCompact) {
+            Image(
+                systemName: state.isCompact
+                    ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
+        }
+        .help(state.isCompact ? Text("Compact mode (⌘= to turn off)") : Text("Compact mode (⌘−)"))
+        .accessibilityLabel(Text("Compact mode"))
+        .accessibilityValue(state.isCompact ? Text("On") : Text("Off"))
     }
 
     private func topBar(count: Int) -> some View {
@@ -92,15 +181,7 @@ struct PickerView: View {
             .font(Sticker.mono(12, weight: .bold))
             .foregroundStyle(Sticker.paper)
             .monospacedDigit()
-        Button(action: onToggleCompact) {
-            Image(
-                systemName: state.isCompact
-                    ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
-        }
-        .buttonStyle(StickerButtonStyle(isOn: state.isCompact))
-        .help(state.isCompact ? Text("Compact mode (⌘= to turn off)") : Text("Compact mode (⌘−)"))
-        .accessibilityLabel(Text("Compact mode"))
-        .accessibilityValue(state.isCompact ? Text("On") : Text("Off"))
+        compactButton.buttonStyle(StickerButtonStyle(isOn: state.isCompact))
         Button {
             model.settings.isPaused ? model.resume() : model.pause(minutes: nil)
         } label: {
@@ -118,31 +199,37 @@ struct PickerView: View {
     private func cards(_ items: [ClipSummary]) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 22) {
+                LazyHStack(spacing: isSticker ? 22 : 14) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        CardView(
-                            item: item,
-                            index: index,
-                            query: state.query,
-                            isSelected: index == state.selectedIndex,
-                            isRevealed: state.revealed.contains(item.id),
-                            isCompact: state.isCompact,
-                            store: model.storeForPreviews,
-                            model: model,
-                            onToggleReveal: { toggleReveal(item.id) }
-                        )
-                        .id(item.id)
-                        .onTapGesture { onPaste(item, false) }
+                        card(item, index: index)
+                            .id(item.id)
+                            .onTapGesture { onPaste(item, false) }
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, StickerMetrics.cardVerticalPadding)
+                .padding(.horizontal, isSticker ? 24 : 16)
+                .padding(.top, isSticker ? StickerMetrics.cardVerticalPadding : SystemMetrics.cardsTopPadding)
+                .padding(.bottom, isSticker ? StickerMetrics.cardVerticalPadding : SystemMetrics.cardsBottomPadding)
             }
             .frame(maxHeight: .infinity)
             .onChange(of: state.selectedIndex) { _, newValue in
                 guard items.indices.contains(newValue) else { return }
                 withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(items[newValue].id, anchor: .center) }
             }
+        }
+    }
+
+    @ViewBuilder private func card(_ item: ClipSummary, index: Int) -> some View {
+        let isSelected = index == state.selectedIndex
+        let isRevealed = state.revealed.contains(item.id)
+        let onToggle = { toggleReveal(item.id) }
+        if isSticker {
+            CardView(
+                item: item, index: index, query: state.query, isSelected: isSelected, isRevealed: isRevealed,
+                isCompact: state.isCompact, store: model.storeForPreviews, model: model, onToggleReveal: onToggle)
+        } else {
+            SystemCardView(
+                item: item, index: index, query: state.query, isSelected: isSelected, isRevealed: isRevealed,
+                isCompact: state.isCompact, store: model.storeForPreviews, model: model, onToggleReveal: onToggle)
         }
     }
 
@@ -154,8 +241,8 @@ struct PickerView: View {
                 Text("Nothing matches “\(state.query)” · Esc to clear")
             }
         }
-        .font(Sticker.mono(14, weight: .bold))
-        .foregroundStyle(Sticker.paper)
+        .font(isSticker ? Sticker.mono(14, weight: .bold) : .body)
+        .foregroundStyle(isSticker ? AnyShapeStyle(Sticker.paper) : AnyShapeStyle(.secondary))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -192,6 +279,8 @@ private struct HotkeyCaps: View {
 
 /// Key hints along the bottom of the strip.
 private struct HintBar: View {
+    @Environment(\.pickerStyle) private var style
+
     var body: some View {
         HStack(spacing: 22) {
             hint(["←", "→"], Text("move"))
@@ -203,17 +292,21 @@ private struct HintBar: View {
             hint(["esc"], Text("close"))
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20)
-        .frame(height: StickerMetrics.hintBar)
+        .padding(.horizontal, style == .sticker ? 20 : 16)
+        .frame(height: style == .sticker ? StickerMetrics.hintBar : SystemMetrics.hintBar)
     }
 
     private func hint(_ keys: [String], _ label: Text) -> some View {
         HStack(spacing: 4) {
             ForEach(keys, id: \.self) { KeycapView(label: $0) }
-            label
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Sticker.paper)
-                .padding(.leading, 2)
+            if style == .sticker {
+                label
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Sticker.paper)
+                    .padding(.leading, 2)
+            } else {
+                label.font(.caption).foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -223,11 +316,12 @@ private struct HintBar: View {
 private struct ResizeHandle: View {
     let onResize: (CGFloat) -> Void
     @State private var lastY: CGFloat = 0
+    @Environment(\.pickerStyle) private var style
 
     var body: some View {
         Capsule()
-            .fill(Sticker.paper.opacity(0.6))
-            .frame(width: 44, height: 4)
+            .fill(style == .sticker ? AnyShapeStyle(Sticker.paper.opacity(0.6)) : AnyShapeStyle(.tertiary))
+            .frame(width: style == .sticker ? 44 : 40, height: 4)
             .frame(maxWidth: .infinity)
             .frame(height: StickerMetrics.resizeHandle)
             .contentShape(Rectangle())

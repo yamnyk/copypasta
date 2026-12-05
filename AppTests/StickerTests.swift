@@ -18,24 +18,48 @@ import Testing
         let store = try defaults()
         store.set(290.0, forKey: "stripHeight")
         let settings = AppSettings(defaults: store)
-        #expect(settings.stripHeight == StickerMetrics.normalMinHeight)
-        #expect(AppSettings.defaultStripHeight == StickerMetrics.normalMinHeight)
+        #expect(settings.pickerStyle == .sticker)
+        #expect(settings.stripHeight(compact: false) == StickerMetrics.normalMinHeight)
     }
 
     @Test func compactDefaultsAndClamping() throws {
         let store = try defaults()
         let settings = AppSettings(defaults: store)
-        #expect(settings.compactStripHeight == StickerMetrics.compactMinHeight)
+        #expect(settings.stripHeight(compact: true) == StickerMetrics.compactMinHeight)
         #expect(settings.compactByDefault == false)
         #expect(StickerMetrics.compactMinHeight < StickerMetrics.normalMinHeight)
 
         store.set(10.0, forKey: "compactStripHeight")
         store.set(true, forKey: "compactByDefault")
         let reloaded = AppSettings(defaults: store)
-        #expect(reloaded.compactStripHeight == StickerMetrics.compactMinHeight)
+        #expect(reloaded.stripHeight(compact: true) == StickerMetrics.compactMinHeight)
         #expect(reloaded.compactByDefault)
-        #expect(reloaded.stripHeight(compact: true) == reloaded.compactStripHeight)
-        #expect(reloaded.stripHeight(compact: false) == reloaded.stripHeight)
+    }
+
+    @Test func pickerStyleDefaultsToStickerAndPersists() throws {
+        let store = try defaults()
+        let settings = AppSettings(defaults: store)
+        #expect(settings.pickerStyle == .sticker)
+        settings.pickerStyle = .system
+        #expect(AppSettings(defaults: store).pickerStyle == .system)
+    }
+
+    @Test func systemStyleIsSmallerThanSticker() {
+        #expect(SystemMetrics.normalMinHeight < StickerMetrics.normalMinHeight)
+        #expect(SystemMetrics.compactMinHeight < StickerMetrics.compactMinHeight)
+        #expect(SystemMetrics.compactMinHeight < SystemMetrics.normalMinHeight)
+    }
+
+    @Test func savedHeightSurvivesStyleSwitches() throws {
+        let store = try defaults()
+        store.set(SystemMetrics.normalMinHeight + 5, forKey: "stripHeight")
+        let settings = AppSettings(defaults: store)
+        settings.pickerStyle = .system
+        #expect(settings.stripHeight(compact: false) == SystemMetrics.normalMinHeight + 5)
+        settings.pickerStyle = .sticker
+        #expect(settings.stripHeight(compact: false) == StickerMetrics.normalMinHeight)
+        settings.pickerStyle = .system
+        #expect(settings.stripHeight(compact: false) == SystemMetrics.normalMinHeight + 5)
     }
 
     @Test func backgroundTintDefaultAndClamp() throws {
