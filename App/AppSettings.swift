@@ -43,7 +43,7 @@ final class AppSettings {
     }
 
     static let maxStripHeight: Double = 600
-    static let defaultBackgroundTint: Double = 0.85
+    static let defaultBackgroundTint: Double = 0.5
 
     /// The smallest strip that fits the layout of `style` in normal or compact mode.
     static func minStripHeight(compact: Bool, style: PickerStyle) -> Double {

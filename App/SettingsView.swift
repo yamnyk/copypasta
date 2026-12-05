@@ -9,6 +9,10 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private var window: NSWindow?
+    /// Called after the window is on screen, with the window; the picker shows a live preview.
+    var onShow: ((NSWindow) -> Void)?
+    /// Called when the window closes.
+    var onClose: (() -> Void)?
 
     init(model: AppModel) {
         self.model = model
@@ -16,7 +20,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func show() {
         if window == nil {
-            let window = NSWindow(
+            let window = SettingsWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 520, height: 420),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
@@ -32,11 +36,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        if let window { onShow?(window) }
     }
 
     func windowWillClose(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        onClose?()
     }
+}
+
+/// The Settings window never becomes main, so the picker's live preview can be main and keep
+/// its active Liquid Glass look while Settings has the keyboard.
+private final class SettingsWindow: NSWindow {
+    override var canBecomeMain: Bool { false }
 }
 
 /// Settings: toolbar-style tabs per the design brief.

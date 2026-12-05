@@ -43,7 +43,7 @@ Run on macOS 27 before calling a release done. Tick each line.
 - [ ] Pause capture for 15 minutes from the menu: copies are not saved; **Resume capture** restores it.
 - [ ] Clear history asks for confirmation and empties the strip.
 - [ ] Settings > Appearance has no Light/Dark/System control; `defaults read site.yamnyk.copypasta appearance` says the key does not exist.
-- [ ] **Background tint** at 0%, 85% and 100% visibly changes how black the strip is, on macOS 26+ (Liquid Glass) and, if available, on macOS 14–25.
+- [ ] **Background tint** at 0%, 50% (default) and 100% visibly changes how black the strip is, on macOS 26+ (Liquid Glass) and, if available, on macOS 14–25.
 - [ ] **Compact mode by default** on: the picker opens compact (180 pt cards, no hint bar).
 
 ## Sticker style
@@ -65,10 +65,16 @@ Run on macOS 27 before calling a release done. Tick each line.
 - [ ] Settings > Appearance > Style is **Стікери** (Sticker) on a fresh install and after updating.
 - [ ] **Системний** (System): the picker looks like v0.1 — glass or material strip, plain rounded cards with an accent border, system fonts, app icon and kind capsule on top, size and ⌘N at the bottom; no white top line.
 - [ ] System style follows the system: light strip in light mode, dark in dark mode.
-- [ ] System style, Background tint 0%: pure glass; 85%: mostly the window colour; Reduce Transparency: solid window colour.
+- [ ] System style, Background tint 0%: pure glass; 50%: half the window colour; Reduce Transparency: solid window colour.
 - [ ] System style: compact mode (button, ⌘−/⌘=), the hint bar and the hotkey keycaps work, drawn as small system badges.
 - [ ] A strip height dragged in System style (below 394 pt) is kept when switching to Sticker and back; Sticker opens at its own minimum meanwhile.
 - [ ] Switching back to **Стікери** restores the sticker look unchanged.
+
+## Live preview in Settings
+- [ ] Opening Settings (menu bar or the strip's gear) shows the strip behind the Settings window, with real cards.
+- [ ] Changing Style, Background tint, Compact mode by default or a height Reset updates the strip at once.
+- [ ] While Settings is open, clicking a card pastes nothing and typing goes to Settings.
+- [ ] Closing Settings leaves the strip open and usable: arrows move, Return pastes into the app you were in before.
 
 ## Persistence and privacy
 - [ ] History survives quitting copypasta and restarting the Mac.

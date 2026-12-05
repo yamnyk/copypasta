@@ -12,6 +12,8 @@ final class PickerState {
     var revealed: Set<UUID> = []
     /// Compact mode for this opening of the picker; starts from the "compact by default" setting.
     var isCompact = false
+    /// Shown as a live preview while Settings is open: no clicks, no keys, no paste.
+    var isPreview = false
 
     func filtered(_ items: [ClipSummary]) -> [ClipSummary] {
         PickerFilter.apply(query: query, to: items)
@@ -19,6 +21,7 @@ final class PickerState {
 
     func reset(compact: Bool = false) {
         isCompact = compact
+        isPreview = false
         query = ""
         selectedIndex = 0
         revealed = []

@@ -55,8 +55,70 @@ final class PickerController {
 
     func hide() {
         removeKeyMonitor()
+        state.isPreview = false
+        panel?.allowsMain = false
+        panel?.level = .statusBar
         panel?.orderOut(nil)
         state.revealed = []
+    }
+
+    // MARK: Live preview while Settings is open
+
+    /// Shows the strip as a live preview behind the Settings window: it follows every setting,
+    /// but takes no clicks or keys, so nothing can paste into Settings.
+    func showPreview(below window: NSWindow?) {
+        removeKeyMonitor()
+        if !isVisible {
+            state.reset(compact: model.settings.compactByDefault)
+            model.reload()
+        }
+        let panel = self.panel ?? makePanel()
+        self.panel = panel
+        state.isPreview = true
+        panel.level = .normal
+        panel.alphaValue = 1
+        panel.setFrame(targetFrame(on: window?.screen), display: true)
+        if let window {
+            panel.order(.below, relativeTo: window.windowNumber)
+        } else {
+            panel.orderFront(nil)
+        }
+        // Main, not key: Settings keeps the keyboard, the strip keeps the active glass look.
+        panel.allowsMain = true
+        panel.makeMain()
+        trackSettingsForPreview()
+    }
+
+    /// Settings closed: the preview becomes the normal, usable picker. copypasta steps back so the
+    /// app the user was in is frontmost again and receives the paste.
+    func endPreview() {
+        guard state.isPreview, let panel else { return }
+        state.isPreview = false
+        panel.allowsMain = false
+        panel.level = .statusBar
+        NSApp.deactivate()
+        panel.makeKeyAndOrderFront(nil)
+        installKeyMonitor()
+    }
+
+    /// Re-fits the strip when a setting that changes its size moves, for as long as the preview lasts.
+    private func trackSettingsForPreview() {
+        let settings = model.settings
+        withObservationTracking {
+            _ = settings.pickerStyle
+            _ = settings.compactByDefault
+            _ = settings.stripHeight
+            _ = settings.compactStripHeight
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.state.isPreview else { return }
+                self.state.isCompact = self.model.settings.compactByDefault
+                if let panel = self.panel {
+                    panel.setFrame(self.targetFrame(on: panel.screen), display: true)
+                }
+                self.trackSettingsForPreview()
+            }
+        }
     }
 
     /// The strip's frame on `screen`, or on the screen under the mouse.
@@ -82,12 +144,15 @@ final class PickerController {
                 self.setCompact(!self.state.isCompact)
             },
             onOpenSettings: { [weak self] in
-                self?.hide()
+                // Settings turns the strip into a live preview; it is not hidden.
                 self?.onOpenSettings?()
             }
         )
         panel.contentView = NSHostingView(rootView: view)
-        panel.onResignKey = { [weak self] in self?.hide() }
+        panel.onResignKey = { [weak self] in
+            guard let self, !self.state.isPreview else { return }
+            self.hide()
+        }
         return panel
     }
 
@@ -181,6 +246,7 @@ final class PickerController {
     }
 
     private func paste(_ item: ClipSummary, plainText: Bool) {
+        guard !state.isPreview else { return }
         hide()
         // Let the window server finish hiding the panel before posting ⌘V.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in

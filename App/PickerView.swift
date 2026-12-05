@@ -50,7 +50,10 @@ struct PickerView: View {
         }
         .environment(\.colorScheme, isSticker ? .dark : systemScheme)
         .environment(\.pickerStyle, style)
-        .onAppear { searchFocused = true }
+        // While Settings is open the strip is only a preview.
+        .allowsHitTesting(!state.isPreview)
+        .onAppear { searchFocused = !state.isPreview }
+        .onChange(of: state.isPreview) { _, preview in searchFocused = !preview }
         .onChange(of: state.query) { state.selectedIndex = 0 }
     }
 

@@ -64,7 +64,7 @@ import Testing
 
     @Test func backgroundTintDefaultAndClamp() throws {
         let store = try defaults()
-        #expect(AppSettings(defaults: store).backgroundTint == 0.85)
+        #expect(AppSettings(defaults: store).backgroundTint == 0.5)
         store.set(1.7, forKey: "backgroundTint")
         #expect(AppSettings(defaults: store).backgroundTint == 1)
         store.set(-0.3, forKey: "backgroundTint")
@@ -76,6 +76,13 @@ import Testing
         store.set("dark", forKey: "appearance")
         _ = AppSettings(defaults: store)
         #expect(store.object(forKey: "appearance") == nil)
+    }
+
+    @Test func resetEndsPreview() {
+        let state = PickerState()
+        state.isPreview = true
+        state.reset()
+        #expect(!state.isPreview)
     }
 
     @Test func pickerStateTakesCompactFromReset() {

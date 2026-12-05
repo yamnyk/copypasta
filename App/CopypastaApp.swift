@@ -84,6 +84,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.start()
         hotkey.onTogglePicker = { [weak self] in self?.picker.toggle() }
         picker.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
+        settingsWindow.onShow = { [weak self] window in self?.picker.showPreview(below: window) }
+        settingsWindow.onClose = { [weak self] in self?.picker.endPreview() }
         onboarding.showIfNeeded()
     }
 }
