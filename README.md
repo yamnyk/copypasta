@@ -1,4 +1,10 @@
-# copypasta
+<p align="center">
+  <img src="docs/assets/icon-256.png" width="160" height="160" alt="copypasta icon">
+</p>
+
+<h1 align="center">copypasta</h1>
+
+<p align="center"><a href="https://yamnyk.github.io/copypasta/">yamnyk.github.io/copypasta</a></p>
 
 A free, open-source clipboard history for macOS. It keeps your last copies (10, 20, 50, 100, or any number up to 500) and lets you pick one before pasting.
 

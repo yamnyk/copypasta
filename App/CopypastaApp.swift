@@ -5,7 +5,7 @@ import SwiftUI
 @main
 struct CopypastaApp: App {
     var body: some Scene {
-        MenuBarExtra(AppIdentity.name, systemImage: "doc.on.clipboard") {
+        MenuBarExtra(AppIdentity.name, image: "MenuBarIcon") {
             Button("Quit") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
         }
