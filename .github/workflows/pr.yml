@@ -1,0 +1,93 @@
+name: pr
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  XCODE_VERSION: "26.6"
+
+jobs:
+  branch-rule:
+    name: branch-rule
+    runs-on: ubuntu-latest
+    steps:
+      - name: main accepts pull requests only from dev
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [[ "$BASE" == "main" ]]; then
+            if [[ "$HEAD" != "dev" || "$HEAD_REPO" != "$REPO" ]]; then
+              echo "::error::Pull requests into main must come from the dev branch of $REPO (got $HEAD_REPO:$HEAD)."
+              exit 1
+            fi
+          fi
+          echo "ok: $HEAD -> $BASE"
+
+  build-test:
+    name: build-test
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - name: Core package tests
+        run: swift test --package-path Packages/CopypastaCore
+      - name: App build and tests
+        run: |
+          xcodebuild -project copypasta.xcodeproj -scheme copypasta \
+            -destination 'platform=macOS' -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY=- test
+      - name: Version script tests
+        run: scripts/test/test-next-version.sh
+
+  lint:
+    name: lint
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install linters
+        run: brew install swiftlint swift-format
+      - name: SwiftLint
+        run: swiftlint --strict
+      - name: swift-format
+        run: |
+          swift-format lint --strict --recursive \
+            App AppTests Packages/CopypastaCore/Sources Packages/CopypastaCore/Tests Packages/CopypastaCore/Package.swift
+
+  dmg-smoke:
+    name: dmg-smoke
+    if: github.base_ref == 'main'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - name: Universal Release build (ad-hoc signed)
+        run: |
+          xcodebuild -project copypasta.xcodeproj -scheme copypasta -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- build
+      - name: Check architectures
+        run: lipo -archs build/DerivedData/Build/Products/Release/copypasta.app/Contents/MacOS/copypasta
+      - name: Make DMG
+        run: |
+          mkdir -p dist/stage
+          cp -R build/DerivedData/Build/Products/Release/copypasta.app dist/stage/
+          ln -s /Applications dist/stage/Applications
+          hdiutil create -volname copypasta -srcfolder dist/stage -ov -format UDZO dist/copypasta-smoke.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copypasta-smoke-dmg
+          path: dist/copypasta-smoke.dmg
+          retention-days: 7
