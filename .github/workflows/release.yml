@@ -1,48 +1,84 @@
 name: release
 
-# Every push to main (only possible through a dev -> main pull request) publishes a release.
+# A push to main (only possible through a dev -> main pull request) publishes a release.
+# A pull request that changes this file or the version script, or a manual run, is a dry-run:
+# it works out the version and makes the signed DMG, but tags and publishes nothing.
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - .github/workflows/release.yml
+      - scripts/next-version.sh
+  workflow_dispatch:
 
 concurrency:
-  group: release
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'push' && 'release' || format('release-dry-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
-permissions:
-  contents: write
-  pull-requests: read
+permissions: {}
 
 env:
   XCODE_VERSION: "26.6"
 
 jobs:
-  release:
-    runs-on: macos-26
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # read the merged PR's version label
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          persist-credentials: false
 
       - name: Work out the version
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
-          label=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
-            --jq '[.[0].labels[].name | select(. == "major" or . == "minor" or . == "patch")] | first // empty')
-          if [[ -z "$label" ]]; then
-            echo "::error::The merged pull request has no major/minor/patch label."
-            exit 1
+          if [[ "$EVENT" == "push" ]]; then
+            label=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+              --jq '[.[0].labels[].name | select(. == "major" or . == "minor" or . == "patch")] | first // empty')
+            if [[ -z "$label" ]]; then
+              echo "::error::The merged pull request has no major/minor/patch label."
+              exit 1
+            fi
+          else
+            label="patch"
+            echo "dry-run ($EVENT): using label patch"
           fi
           last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo v0.0.0)
           next=$(scripts/next-version.sh "$last" "$label")
           echo "label=$label last=$last next=$next build=${GITHUB_RUN_NUMBER}"
           echo "version=$next" >> "$GITHUB_OUTPUT"
           echo "build=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build
+    needs: version
+    runs-on: macos-26
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      BUILD: ${{ needs.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
 
       - name: Import signing certificate
         env:
@@ -57,20 +93,22 @@ jobs:
           security unlock-keychain -p "$keychain_password" "$keychain"
           security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          # shellcheck disable=SC2046 # one keychain path per word is wanted here
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/cert.p12"
           echo "KEYCHAIN=$keychain" >> "$GITHUB_ENV"
 
       - name: Build universal Release
+        # Manual style: with Automatic, a real identity makes Xcode demand a development team for the SPM resource bundles.
         env:
           CERT_SHA1: ${{ secrets.MACOS_CERT_SHA1 }}
         run: |
           xcodebuild -project copypasta.xcodeproj -scheme copypasta -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
             ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
-            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
-            CODE_SIGN_IDENTITY="$CERT_SHA1" OTHER_CODE_SIGN_FLAGS="--timestamp=none --keychain $KEYCHAIN" \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$CERT_SHA1" OTHER_CODE_SIGN_FLAGS="--timestamp=none --keychain $KEYCHAIN" \
             build
 
       - name: Drop Sparkle XPC services and re-sign
@@ -91,36 +129,31 @@ jobs:
           lipo -archs "$app/Contents/MacOS/copypasta"
 
       - name: Make DMG
-        id: dmg
         run: |
-          version="${{ steps.version.outputs.version }}"
           mkdir -p dist/stage
           cp -R build/DerivedData/Build/Products/Release/copypasta.app dist/stage/
           ln -s /Applications dist/stage/Applications
-          hdiutil create -volname copypasta -srcfolder dist/stage -ov -format UDZO "dist/copypasta-$version.dmg"
-          echo "path=dist/copypasta-$version.dmg" >> "$GITHUB_OUTPUT"
+          hdiutil create -volname copypasta -srcfolder dist/stage -ov -format UDZO "dist/copypasta-$VERSION.dmg"
 
       - name: Sign update and write appcast
         env:
           SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
-          version="${{ steps.version.outputs.version }}"
-          build="${{ steps.version.outputs.build }}"
-          dmg="${{ steps.dmg.outputs.path }}"
+          dmg="dist/copypasta-$VERSION.dmg"
           signature=$(echo "$SPARKLE_KEY" | build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update --ed-key-file - "$dmg")
-          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$version/copypasta-$version.dmg"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$VERSION/copypasta-$VERSION.dmg"
           cat > dist/appcast.xml <<XML
           <?xml version="1.0" encoding="utf-8"?>
           <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
             <channel>
               <title>copypasta</title>
               <item>
-                <title>copypasta $version</title>
+                <title>copypasta $VERSION</title>
                 <pubDate>$(date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
-                <sparkle:version>$build</sparkle:version>
-                <sparkle:shortVersionString>$version</sparkle:shortVersionString>
+                <sparkle:version>$BUILD</sparkle:version>
+                <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
                 <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-                <link>https://github.com/${GITHUB_REPOSITORY}/releases/tag/v$version</link>
+                <link>https://github.com/${GITHUB_REPOSITORY}/releases/tag/v$VERSION</link>
                 <enclosure url="$url" type="application/octet-stream" $signature />
               </item>
             </channel>
@@ -128,17 +161,39 @@ jobs:
           XML
           cat dist/appcast.xml
 
-      - name: Tag and publish the GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version="${{ steps.version.outputs.version }}"
-          git tag "v$version"
-          git push origin "v$version"
-          gh release create "v$version" "${{ steps.dmg.outputs.path }}" dist/appcast.xml \
-            --title "copypasta $version" --generate-notes
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/copypasta-${{ needs.version.outputs.version }}.dmg
+            dist/appcast.xml
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Remove temporary keychain
         if: always()
         run: |
           if [[ -n "${KEYCHAIN:-}" ]]; then security delete-keychain "$KEYCHAIN" || true; fi
+
+  publish:
+    name: publish
+    needs: [version, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the tag and the GitHub Release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+
+      - name: Tag and publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "dist/copypasta-$VERSION.dmg" dist/appcast.xml \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "copypasta $VERSION" --generate-notes
