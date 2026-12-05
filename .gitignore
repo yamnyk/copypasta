@@ -22,3 +22,6 @@ dist/
 
 # macOS
 .DS_Store
+
+# Local signing override (maintainer certificate)
+Config/Signing.local.xcconfig

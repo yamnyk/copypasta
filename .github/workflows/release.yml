@@ -1,0 +1,144 @@
+name: release
+
+# Every push to main (only possible through a dev -> main pull request) publishes a release.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+env:
+  XCODE_VERSION: "26.6"
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
+      - name: Work out the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          label=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+            --jq '[.[0].labels[].name | select(. == "major" or . == "minor" or . == "patch")] | first // empty')
+          if [[ -z "$label" ]]; then
+            echo "::error::The merged pull request has no major/minor/patch label."
+            exit 1
+          fi
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo v0.0.0)
+          next=$(scripts/next-version.sh "$last" "$label")
+          echo "label=$label last=$last next=$next build=${GITHUB_RUN_NUMBER}"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "build=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Import signing certificate
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -base64 24)
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          echo "KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      - name: Build universal Release
+        env:
+          CERT_SHA1: ${{ secrets.MACOS_CERT_SHA1 }}
+        run: |
+          xcodebuild -project copypasta.xcodeproj -scheme copypasta -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
+            CODE_SIGN_IDENTITY="$CERT_SHA1" OTHER_CODE_SIGN_FLAGS="--timestamp=none --keychain $KEYCHAIN" \
+            build
+
+      - name: Drop Sparkle XPC services and re-sign
+        env:
+          CERT_SHA1: ${{ secrets.MACOS_CERT_SHA1 }}
+        run: |
+          app=build/DerivedData/Build/Products/Release/copypasta.app
+          # Only sandboxed apps need Sparkle's XPC services.
+          rm -rf "$app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices"
+          rm -f "$app/Contents/Frameworks/Sparkle.framework/XPCServices"
+          codesign --force --timestamp=none --keychain "$KEYCHAIN" -s "$CERT_SHA1" \
+            "$app/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate" \
+            "$app/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app"
+          codesign --force --timestamp=none --keychain "$KEYCHAIN" -s "$CERT_SHA1" "$app/Contents/Frameworks/Sparkle.framework"
+          codesign --force --timestamp=none --keychain "$KEYCHAIN" -s "$CERT_SHA1" "$app"
+          codesign --verify --deep --strict "$app"
+          codesign -d -r- "$app"
+          lipo -archs "$app/Contents/MacOS/copypasta"
+
+      - name: Make DMG
+        id: dmg
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          mkdir -p dist/stage
+          cp -R build/DerivedData/Build/Products/Release/copypasta.app dist/stage/
+          ln -s /Applications dist/stage/Applications
+          hdiutil create -volname copypasta -srcfolder dist/stage -ov -format UDZO "dist/copypasta-$version.dmg"
+          echo "path=dist/copypasta-$version.dmg" >> "$GITHUB_OUTPUT"
+
+      - name: Sign update and write appcast
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          build="${{ steps.version.outputs.build }}"
+          dmg="${{ steps.dmg.outputs.path }}"
+          signature=$(echo "$SPARKLE_KEY" | build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update --ed-key-file - "$dmg")
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$version/copypasta-$version.dmg"
+          cat > dist/appcast.xml <<XML
+          <?xml version="1.0" encoding="utf-8"?>
+          <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+            <channel>
+              <title>copypasta</title>
+              <item>
+                <title>copypasta $version</title>
+                <pubDate>$(date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
+                <sparkle:version>$build</sparkle:version>
+                <sparkle:shortVersionString>$version</sparkle:shortVersionString>
+                <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+                <link>https://github.com/${GITHUB_REPOSITORY}/releases/tag/v$version</link>
+                <enclosure url="$url" type="application/octet-stream" $signature />
+              </item>
+            </channel>
+          </rss>
+          XML
+          cat dist/appcast.xml
+
+      - name: Tag and publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          git tag "v$version"
+          git push origin "v$version"
+          gh release create "v$version" "${{ steps.dmg.outputs.path }}" dist/appcast.xml \
+            --title "copypasta $version" --generate-notes
+
+      - name: Remove temporary keychain
+        if: always()
+        run: |
+          if [[ -n "${KEYCHAIN:-}" ]]; then security delete-keychain "$KEYCHAIN" || true; fi

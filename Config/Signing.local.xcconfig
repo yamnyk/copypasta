@@ -1,0 +1,3 @@
+// Local only (git-ignored): sign with the stable self-signed certificate.
+CODE_SIGN_IDENTITY = A6F7C0B23AC4A701DAC75A5CDBC28224B7C4E0D2
+OTHER_CODE_SIGN_FLAGS = --timestamp=none
