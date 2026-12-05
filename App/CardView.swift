@@ -6,6 +6,8 @@ import SwiftUI
 struct CardView: View {
     let item: ClipSummary
     let index: Int
+    /// The current search; matches are marked yellow.
+    let query: String
     let isSelected: Bool
     let isRevealed: Bool
     let store: ItemStore?
@@ -101,11 +103,18 @@ struct CardView: View {
     @ViewBuilder private func body(for kind: ClipKind) -> some View {
         switch kind {
         case .text:
-            Text(item.previewText)
+            Text(SearchHighlighter.preview(item.previewText, query: query))
                 .font(looksLikeCode ? .system(size: 11, design: .monospaced) : .system(size: 12))
                 .lineLimit(6)
         case .richText:
-            RichTextPreview(item: item, store: store, model: model)
+            if isSearching {
+                // While searching, show the matching part as plain text so the match is visible.
+                Text(SearchHighlighter.preview(item.previewText, query: query))
+                    .font(.system(size: 12))
+                    .lineLimit(6)
+            } else {
+                RichTextPreview(item: item, store: store, model: model)
+            }
         case .image:
             if let data = item.thumbnail, let image = NSImage(data: data) {
                 Image(nsImage: image)
@@ -116,13 +125,18 @@ struct CardView: View {
                 Image(systemName: "photo").font(.largeTitle).foregroundStyle(.secondary)
             }
         case .file:
-            FilePreview(paths: item.previewText.split(separator: "\n").map(String.init))
+            FilePreview(paths: item.previewText.split(separator: "\n").map(String.init), query: query)
         case .link:
             VStack(alignment: .leading, spacing: 4) {
-                Text(URL(string: item.previewText.trimmingCharacters(in: .whitespacesAndNewlines))?.host() ?? "")
-                    .font(.headline)
-                    .lineLimit(1)
-                Text(item.previewText)
+                Text(
+                    SearchHighlighter.highlighted(
+                        URL(string: item.previewText.trimmingCharacters(in: .whitespacesAndNewlines))?.host() ?? "",
+                        query: query
+                    )
+                )
+                .font(.headline)
+                .lineLimit(1)
+                Text(SearchHighlighter.preview(item.previewText, query: query))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(4)
@@ -132,9 +146,14 @@ struct CardView: View {
                 RoundedRectangle(cornerRadius: 10)
                     .fill(Color(hex: item.previewText) ?? .clear)
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.primary.opacity(0.15)))
-                Text(item.previewText).font(.system(.body, design: .monospaced))
+                Text(SearchHighlighter.highlighted(item.previewText, query: query))
+                    .font(.system(.body, design: .monospaced))
             }
         }
+    }
+
+    private var isSearching: Bool {
+        !query.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private var looksLikeCode: Bool {
@@ -222,6 +241,7 @@ private struct RichTextPreview: View {
 
 private struct FilePreview: View {
     let paths: [String]
+    let query: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -229,7 +249,7 @@ private struct FilePreview: View {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: first))
                     .resizable()
                     .frame(width: 64, height: 64)
-                Text((first as NSString).lastPathComponent)
+                Text(SearchHighlighter.highlighted((first as NSString).lastPathComponent, query: query))
                     .font(.callout.weight(.medium))
                     .lineLimit(2)
                 if paths.count > 1 {

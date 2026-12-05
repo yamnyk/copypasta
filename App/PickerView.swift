@@ -87,6 +87,7 @@ struct PickerView: View {
                         CardView(
                             item: item,
                             index: index,
+                            query: state.query,
                             isSelected: index == state.selectedIndex,
                             isRevealed: state.revealed.contains(item.id),
                             store: model.storeForPreviews,
