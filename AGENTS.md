@@ -37,7 +37,10 @@ copypasta is a free, open-source macOS clipboard history app (native Swift, macO
 - `copypasta.xcodeproj`: committed Xcode project (no generator).
 - `App/`: SwiftUI and AppKit UI (panel, cards, settings, menu bar, onboarding).
 - `Packages/CopypastaCore/`: UI-free logic (storage, encryption, capture and history policies) with unit tests.
-- `.github/workflows/`: `pr.yml` (checks), `release.yml` (publish on push to `main`).
+- `.github/workflows/`: `pr.yml` and `pr-label.yml` (checks), `release.yml` (publish on push to `main`).
+- `Config/`: `Info.plist` (Sparkle keys, development region `uk`), `Signing.xcconfig` (ad-hoc by default; `Signing.local.xcconfig` is git-ignored).
+- `App/Localizable.xcstrings`: UI strings, English source with Ukrainian translations. Ukrainian is the default UI language.
+- `docs/manual-test-checklist.md`: run before calling a release done.
 - `scripts/`: release helpers, tested in `scripts/test/`.
 
 ## Local commands
@@ -46,5 +49,5 @@ copypasta is a free, open-source macOS clipboard history app (native Swift, macO
 swift test --package-path Packages/CopypastaCore
 xcodebuild -scheme copypasta test
 swiftlint
-swift-format lint --strict --recursive App Packages
+swift-format lint --strict --recursive App AppTests Packages/CopypastaCore/Sources Packages/CopypastaCore/Tests
 ```
