@@ -1,0 +1,13 @@
+// Code signing for the copypasta app target.
+//
+// Default: ad-hoc signing, so anyone can build without the maintainer's certificate.
+// Ad-hoc builds get a new identity on every build, so macOS forgets the Accessibility
+// permission after each rebuild.
+CODE_SIGN_IDENTITY = -
+
+// The maintainer's machine overrides this with the stable self-signed certificate in
+// Config/Signing.local.xcconfig (git-ignored), e.g.:
+//   CODE_SIGN_IDENTITY = <SHA-1 of "copypasta self-signed">
+//   OTHER_CODE_SIGN_FLAGS = --timestamp=none
+// CI release builds pass the identity on the xcodebuild command line instead.
+#include? "Signing.local.xcconfig"

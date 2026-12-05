@@ -19,3 +19,7 @@ opt_in_rules:
   - contains_over_first_not_nil
   - unused_optional_binding
   - weak_delegate
+identifier_name:
+  excluded:
+    - db
+    - id
