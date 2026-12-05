@@ -13,8 +13,13 @@ struct CopypastaApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra(AppIdentity.name, systemImage: "doc.on.clipboard") {
+        MenuBarExtra {
             MenuContent(appDelegate: appDelegate)
+        } label: {
+            // Not a template image: the asset has its own light (black) and dark (white) variants.
+            Image("MenuBarIcon")
+                .renderingMode(.original)
+                .accessibilityLabel(AppIdentity.name)
         }
         .menuBarExtraStyle(.menu)
     }

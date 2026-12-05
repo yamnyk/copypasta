@@ -292,6 +292,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 6008684A0099FDF8FE149C4F /* Signing.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -314,6 +315,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 6008684A0099FDF8FE149C4F /* Signing.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
