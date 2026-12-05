@@ -20,6 +20,8 @@ final class PickerController {
     private var spaceObserver: NSObjectProtocol?
     /// When the last desktop switch happened; losing key around then does not close the strip.
     private var lastSpaceChange = Date.distantPast
+    /// The Settings window the preview sits below, to restore that order after a desktop switch.
+    private weak var previewAnchor: NSWindow?
     var onOpenSettings: (() -> Void)?
 
     init(model: AppModel) {
@@ -90,6 +92,7 @@ final class PickerController {
         let panel = self.panel ?? makePanel()
         self.panel = panel
         state.isPreview = true
+        previewAnchor = window
         panel.level = .normal
         panel.alphaValue = 1
         panel.setFrame(targetFrame(on: window?.screen), display: true)
@@ -312,21 +315,38 @@ extension PickerController {
     }
 
     /// The user switched desktops: the strip is on every Space, so bring its focus back.
+    /// The user switched desktops: hide the strip and show it again on the new desktop, focused
+    /// (or below Settings during the preview).
     private func spaceChanged() {
         lastSpaceChange = Date()
-        guard let panel, panel.isVisible, !state.isPreview else { return }
-        panel.makeKeyAndOrderFront(nil)
+        guard let panel, panel.isVisible else { return }
+        panel.orderOut(nil)
+        if state.isPreview {
+            if let anchor = previewAnchor {
+                panel.order(.below, relativeTo: anchor.windowNumber)
+            } else {
+                panel.orderFront(nil)
+            }
+        } else {
+            panel.makeKeyAndOrderFront(nil)
+        }
     }
 
-    /// Losing key closes the strip (a click outside), except when it comes from a desktop switch:
-    /// the new desktop's app takes key just before or after the switch is announced, so wait a
-    /// moment and check.
+    /// Losing key closes the strip when it comes from a click outside (a mouse button is down).
+    /// Without a click it is likely a desktop switch (swipe, ⌃←/→), announced only after the
+    /// animation: wait for it, and close only if no switch came and the strip is still not key.
     fileprivate func resignedKey() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+        if NSEvent.pressedMouseButtons != 0 {
+            hide()
+            return
+        }
+        let resignedAt = Date()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self, let panel = self.panel, panel.isVisible, !panel.isKeyWindow,
                 !self.state.isPreview, !self.isHandingBack
             else { return }
-            if Date().timeIntervalSince(self.lastSpaceChange) < 0.6 {
+            // A switch shortly before losing key, or any time after it, keeps the strip.
+            if self.lastSpaceChange > resignedAt.addingTimeInterval(-0.6) {
                 panel.makeKeyAndOrderFront(nil)
             } else {
                 self.hide()

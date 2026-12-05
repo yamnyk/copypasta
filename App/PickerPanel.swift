@@ -17,8 +17,9 @@ final class PickerPanel: NSPanel {
         )
         isFloatingPanel = true
         level = .statusBar
-        // On every Space, full-screen apps included, so the open strip travels with the user.
-        collectionBehavior = [.auxiliary, .stationary, .canJoinAllSpaces, .fullScreenAuxiliary]
+        // On one Space at a time: on a desktop switch the controller hides it and shows it again,
+        // focused, on the new desktop (see `PickerController.spaceChanged`).
+        collectionBehavior = [.auxiliary, .stationary, .moveToActiveSpace, .fullScreenAuxiliary]
         hidesOnDeactivate = false
         isMovable = false
         backgroundColor = .clear
