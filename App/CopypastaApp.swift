@@ -5,9 +5,14 @@ import SwiftUI
 @main
 struct CopypastaApp: App {
     var body: some Scene {
-        MenuBarExtra(AppIdentity.name, image: "MenuBarIcon") {
+        MenuBarExtra {
             Button("Quit") { NSApplication.shared.terminate(nil) }
                 .keyboardShortcut("q")
+        } label: {
+            // Not a template image: the asset has its own light (black) and dark (white) variants.
+            Image("MenuBarIcon")
+                .renderingMode(.original)
+                .accessibilityLabel(AppIdentity.name)
         }
         .menuBarExtraStyle(.menu)
     }

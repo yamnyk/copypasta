@@ -36,7 +36,7 @@ copypasta is a free, open-source macOS clipboard history app (native Swift, macO
 
 - `copypasta.xcodeproj`: committed Xcode project (no generator).
 - `App/`: SwiftUI and AppKit UI (panel, cards, settings, menu bar, onboarding).
-- `App/Assets.xcassets`: app icon (`AppIcon`) and the menu bar template glyph (`MenuBarIcon`, black on transparent; macOS tints it).
+- `App/Assets.xcassets`: app icon (`AppIcon`) and the menu bar glyph (`MenuBarIcon`: not a template; a black variant for light menu bars and a white one for dark, picked by appearance).
 - `docs/`: the GitHub Pages site (served from `main`, `/docs`), favicons and the social preview card (`docs/assets/og.png`). The site is Ukrainian first, English second.
 - `Packages/CopypastaCore/`: UI-free logic (storage, encryption, capture and history policies) with unit tests.
 - `.github/workflows/`: `pr.yml` (checks), `release.yml` (publish on push to `main`).
