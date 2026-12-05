@@ -1,0 +1,1135 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "": {
+      "shouldTranslate": false
+    },
+    "%@, %@, %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@, %2$@, %3$@, %4$@"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
+    "%lld": {
+      "shouldTranslate": false
+    },
+    "%lld MB": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld МБ"
+          }
+        }
+      }
+    },
+    "%lld characters": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld character"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld characters"
+                }
+              }
+            }
+          }
+        },
+        "uk": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld символи"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld символів"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld символ"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld символу"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "uk": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld елементи"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld елементів"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld елемент"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld елемента"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld pt": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld пт"
+          }
+        }
+      }
+    },
+    "%lld.": {
+      "shouldTranslate": false
+    },
+    "+%lld": {
+      "shouldTranslate": false
+    },
+    "1 hour": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 година"
+          }
+        }
+      }
+    },
+    "15 min": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 хв"
+          }
+        }
+      }
+    },
+    "1–500": {
+      "shouldTranslate": false
+    },
+    "Access granted ✓": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ надано ✓"
+          }
+        }
+      }
+    },
+    "Access not granted yet": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ ще не надано"
+          }
+        }
+      }
+    },
+    "All saved copies are deleted. This can't be undone.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усі збережені копії буде видалено. Цю дію не можна скасувати."
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вигляд"
+          }
+        }
+      }
+    },
+    "Avoid shortcuts that use only ⌥ and ⇧: macOS blocks them in password fields.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не використовуйте поєднання лише з ⌥ і ⇧: macOS блокує їх у полях для паролів."
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скасувати"
+          }
+        }
+      }
+    },
+    "Capture is paused": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Збереження призупинено"
+          }
+        }
+      }
+    },
+    "Capture paused": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Збереження призупинено"
+          }
+        }
+      }
+    },
+    "Check for updates…": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірити оновлення…"
+          }
+        }
+      }
+    },
+    "Clear History": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистити історію"
+          }
+        }
+      }
+    },
+    "Clear History…": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистити історію…"
+          }
+        }
+      }
+    },
+    "Clear history…": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистити історію…"
+          }
+        }
+      }
+    },
+    "Clear search, then close": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистити пошук, потім закрити"
+          }
+        }
+      }
+    },
+    "Clear the whole history?": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистити всю історію?"
+          }
+        }
+      }
+    },
+    "Click Open System Settings below.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Натисніть «Відкрити Системні параметри» нижче."
+          }
+        }
+      }
+    },
+    "Color": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колір"
+          }
+        }
+      }
+    },
+    "Come back here. This window updates by itself.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поверніться сюди. Це вікно оновиться саме."
+          }
+        }
+      }
+    },
+    "Copied — another app has Secure Input on, press ⌘V": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопійовано — інша програма ввімкнула захищене введення, натисніть ⌘V"
+          }
+        }
+      }
+    },
+    "Copied — press ⌘V": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопійовано — натисніть ⌘V"
+          }
+        }
+      }
+    },
+    "Copy something — it will appear here": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопіюйте щось — воно з’явиться тут"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Власний"
+          }
+        }
+      }
+    },
+    "Custom size": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Власний розмір"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Темний"
+          }
+        }
+      }
+    },
+    "Delete and Start Over": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалити й почати заново"
+          }
+        }
+      }
+    },
+    "Delete the selected card": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалити вибрану картку"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        }
+      }
+    },
+    "Drag the top edge of the strip to change its height.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетягніть верхній край смуги, щоб змінити її висоту."
+          }
+        }
+      }
+    },
+    "Everything in the old history is deleted for good. This can't be undone.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усе зі старої історії буде видалено назавжди. Цю дію не можна скасувати."
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл"
+          }
+        }
+      }
+    },
+    "For 1 hour": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На 1 годину"
+          }
+        }
+      }
+    },
+    "For 15 minutes": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На 15 хвилин"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загальні"
+          }
+        }
+      }
+    },
+    "Grant Accessibility access…": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Надати доступ до Універсального доступу…"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сховати"
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Історія"
+          }
+        }
+      }
+    },
+    "History size": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розмір історії"
+          }
+        }
+      }
+    },
+    "If copypasta is already on but nothing changes, select it, remove it with −, and click Open System Settings again.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Якщо copypasta вже ввімкнено, але нічого не змінюється, виберіть її, видаліть кнопкою − і знову натисніть «Відкрити Системні параметри»."
+          }
+        }
+      }
+    },
+    "Image": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зображення"
+          }
+        }
+      }
+    },
+    "In the Accessibility list, turn on copypasta. Confirm with your password or Touch ID.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У списку «Універсальний доступ» увімкніть copypasta. Підтвердьте паролем або Touch ID."
+          }
+        }
+      }
+    },
+    "In the picker": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У виборі карток"
+          }
+        }
+      }
+    },
+    "Items that password managers mark as concealed or transient are saved masked, with a red star. They are deleted after you paste them from the picker or when their lifetime ends, and then also removed from the clipboard.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Елементи, які менеджери паролів позначають як приховані чи тимчасові, зберігаються замаскованими, з червоною зірочкою. Вони видаляються після вставлення з вибору карток або коли спливає їхній час, а тоді зникають і з буфера обміну."
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мова"
+          }
+        }
+      }
+    },
+    "Larger copies are not saved. File copies are always saved: they are only references.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Більші копії не зберігаються. Скопійовані файли зберігаються завжди: це лише посилання."
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пізніше"
+          }
+        }
+      }
+    },
+    "Launch at login": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запускати під час входу"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Світлий"
+          }
+        }
+      }
+    },
+    "Link": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посилання"
+          }
+        }
+      }
+    },
+    "Maximum item size": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Максимальний розмір елемента"
+          }
+        }
+      }
+    },
+    "Move between cards": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перехід між картками"
+          }
+        }
+      }
+    },
+    "Nothing matches “%@” · Esc to clear": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нічого не знайдено за «%@» · Esc — очистити"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити Системні параметри"
+          }
+        }
+      }
+    },
+    "Open history": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити історію"
+          }
+        }
+      }
+    },
+    "Open history:": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити історію:"
+          }
+        }
+      }
+    },
+    "Paste": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставити"
+          }
+        }
+      }
+    },
+    "Paste as plain text": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставити як звичайний текст"
+          }
+        }
+      }
+    },
+    "Pause capture": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Призупинити збереження"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приватність"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вийти"
+          }
+        }
+      }
+    },
+    "Quit copypasta": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вийти з copypasta"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скинути"
+          }
+        }
+      }
+    },
+    "Resize strip": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Змінити висоту смуги"
+          }
+        }
+      }
+    },
+    "Restart Now": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезапустити"
+          }
+        }
+      }
+    },
+    "Restart copypasta to apply the new language.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезапустіть copypasta, щоб застосувати нову мову."
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продовжити"
+          }
+        }
+      }
+    },
+    "Resume capture": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продовжити збереження"
+          }
+        }
+      }
+    },
+    "Rich text": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Форматований текст"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пошук"
+          }
+        }
+      }
+    },
+    "Select card 1–9": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибрати картку 1–9"
+          }
+        }
+      }
+    },
+    "Sensitive item lifetime": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Час життя чутливих елементів"
+          }
+        }
+      }
+    },
+    "Sensitive item, expires in %lld minutes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sensitive item, expires in %lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sensitive item, expires in %lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "uk": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Чутливий елемент, зникне через %lld хвилини"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Чутливий елемент, зникне через %lld хвилин"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Чутливий елемент, зникне через %lld хвилину"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Чутливий елемент, зникне через %lld хвилини"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Налаштування"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Налаштування…"
+          }
+        }
+      }
+    },
+    "Shortcuts": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скорочення"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показати"
+          }
+        }
+      }
+    },
+    "Skip transient items": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не зберігати тимчасові елементи"
+          }
+        }
+      }
+    },
+    "Start New History…": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почати нову історію…"
+          }
+        }
+      }
+    },
+    "Start a new, empty history?": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почати нову, порожню історію?"
+          }
+        }
+      }
+    },
+    "Strip height": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Висота смуги"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системна"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст"
+          }
+        }
+      }
+    },
+    "The history can't be decrypted or the database is damaged. You can try again or start a new, empty history.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Історію не вдається розшифрувати, або базу даних пошкоджено. Можна спробувати ще раз або почати нову, порожню історію."
+          }
+        }
+      }
+    },
+    "This happens if you clicked Deny when macOS asked for access after an update. Try again and click Always Allow, or start a new, empty history.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Так буває, якщо після оновлення ви натиснули «Заборонити», коли macOS запитувала доступ. Спробуйте ще раз і натисніть «Завжди дозволяти» або почніть нову, порожню історію."
+          }
+        }
+      }
+    },
+    "To paste the card you pick straight into the app you were using, copypasta has to press ⌘V for you. macOS only allows that with Accessibility access.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щоб вставляти вибрану картку одразу в програму, з якою ви працювали, copypasta має натискати ⌘V за вас. macOS дозволяє це лише з доступом до Універсального доступу."
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спробувати ще раз"
+          }
+        }
+      }
+    },
+    "Until resumed": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До відновлення"
+          }
+        }
+      }
+    },
+    "copypasta Settings": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Налаштування copypasta"
+          }
+        }
+      }
+    },
+    "copypasta can't open its history.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "copypasta не може відкрити історію."
+          }
+        }
+      }
+    },
+    "copypasta can't read its encryption key in the Keychain.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "copypasta не може прочитати свій ключ шифрування у Зв’язці ключів."
+          }
+        }
+      }
+    },
+    "copypasta needs Accessibility access": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "copypasta потрібен доступ до Універсального доступу"
+          }
+        }
+      }
+    },
+    "now": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "щойно"
+          }
+        }
+      }
+    },
+    "s": {
+      "comment": "Seconds suffix in a countdown, e.g. 45s",
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " с"
+          }
+        }
+      }
+    },
+    "••••••••": {
+      "shouldTranslate": false
+    },
+    "⌘%lld": {
+      "shouldTranslate": false
+    }
+  },
+  "version": "1.0"
+}
