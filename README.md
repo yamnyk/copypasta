@@ -10,7 +10,8 @@ A free, open-source clipboard history for macOS. It keeps your last copies (10, 
 
 - **⌘C** works as usual; every copy is saved to an encrypted local history.
 - **⌘V** works as usual and pastes the latest copy.
-- **⌃⌘V** (configurable) opens a strip of cards at the bottom of the screen. Pick one with the arrow keys, ⌘1–9, search or the mouse, and it pastes into the app you were in. **Settings > Appearance** switches between the sticker style and the plain system look (Style), sets how dark the strip's background is (Background tint) and whether it opens in compact mode (smaller cards, no key hints); the button in the strip's top bar, or ⌘− and ⌘=, switches compact mode for that one opening.
+- **⌃⌘V** (configurable) opens a strip of cards at the bottom of the screen. Pick one with the arrow keys, ⌘1–9, search or the mouse, and it pastes into the app you were in. **Settings > Appearance** switches between the sticker style and the plain system look (Style), sets how dark the strip's background is (Background tint) and whether it opens in compact mode (smaller cards, no key hints); the button in the strip's top bar, or ⌘− and ⌘=, switches compact mode for that one opening. The strip spans the full screen width, over a Dock on the left or right.
+- **Lock** (⌘L or the lock button) keeps the strip open while you paste several items in a row: after each paste it stays on screen, and a click on it brings the keyboard back. Clicking outside doesn't close it; Esc, the close button (✕) or ⌃⌘V do. **Settings > General > Remember lock between openings** keeps the lock from one opening to the next.
 
 Supports macOS 14 Sonoma through macOS 27, on Apple silicon and Intel. The UI is in Ukrainian by default, with English available in Settings.
 
@@ -49,8 +50,12 @@ Without access, picking a card only copies it, and a hint asks you to press ⌘V
 | ⇧↩ | Paste as plain text |
 | ⌘1 – ⌘9 | Select card 1–9 |
 | ⌘⌫ | Delete the selected card |
-| Esc | Clear search, then close |
-| Typing | Search |
+| ⌘− / ⌘= | Compact mode on / off (also ⌘+ and the keypad − and +) |
+| ⌘L | Lock the strip open |
+| Esc | Leave search (the filter stays), then close |
+| Typing | Search (also brings focus back to search after Esc) |
+
+Every key except the arrows, ↩ and Esc can be changed in **Settings > Shortcuts**, including the modifier for 1–9. Shortcuts need ⌘, ⌥ or ⌃; one that is already taken is refused with the name of the action using it. **Reset All Shortcuts** restores the defaults.
 
 ## Updates
 

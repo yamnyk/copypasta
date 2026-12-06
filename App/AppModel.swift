@@ -39,6 +39,9 @@ final class AppModel {
         }
     }
 
+    /// True once copypasta has created its history on this Mac (any earlier launch).
+    static var databaseExists: Bool { FileManager.default.fileExists(atPath: databaseURL.path) }
+
     private static var databaseURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent(AppIdentity.name, isDirectory: true).appendingPathComponent("history.sqlite")
