@@ -1,8 +1,9 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Maps key presses in the open picker to actions. Matching uses key codes, so ⌘1–9 work with
-/// any keyboard layout (Ukrainian included).
+/// Maps key presses in the open picker to actions. Matching uses key codes, so the shortcuts work
+/// with any keyboard layout (Ukrainian included). Arrows, ↩ and Esc are fixed; everything else
+/// follows `PickerBindings` (Settings > Shortcuts).
 enum PickerKey: Equatable {
     case previous
     case next
@@ -10,32 +11,38 @@ enum PickerKey: Equatable {
     case select(index: Int)
     case delete
     case escape
-    /// ⌘− turns compact mode on, ⌘= (or ⌘+) turns it off.
+    /// Compact on (default ⌘−) or off (default ⌘=, also ⌘+).
     case compact(Bool)
-
-    private static let digitKeyCodes = [
-        kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9,
-    ]
+    case lock
 
     /// Returns nil for keys the search field should get.
-    static func action(keyCode: Int, modifiers: NSEvent.ModifierFlags) -> PickerKey? {
-        let mods = modifiers.intersection([.command, .shift, .option, .control])
+    static func action(
+        keyCode: Int, modifiers: NSEvent.ModifierFlags, bindings: PickerBindings = .defaults
+    ) -> PickerKey? {
+        let combo = KeyCombo(keyCode: keyCode, modifiers: modifiers)
+        if let action = bindings.action(for: combo) { return configured(action) }
+        if let index = bindings.digitIndex(for: combo) { return .select(index: index) }
+        return fixed(keyCode: keyCode)
+    }
+
+    private static func configured(_ action: PickerBindings.Action) -> PickerKey {
+        switch action {
+        case .pastePlain: .paste(plainText: true)
+        case .lock: .lock
+        case .compactOn: .compact(true)
+        case .compactOff: .compact(false)
+        case .delete: .delete
+        }
+    }
+
+    /// Arrows, ↩ and Esc: not configurable.
+    private static func fixed(keyCode: Int) -> PickerKey? {
         switch keyCode {
-        case kVK_LeftArrow, kVK_UpArrow: return .previous
-        case kVK_RightArrow, kVK_DownArrow: return .next
-        case kVK_Return, kVK_ANSI_KeypadEnter: return .paste(plainText: mods.contains(.shift))
-        case kVK_Escape: return .escape
-        case kVK_Delete where mods == .command: return .delete
-        default: break
+        case kVK_LeftArrow, kVK_UpArrow: .previous
+        case kVK_RightArrow, kVK_DownArrow: .next
+        case kVK_Return, kVK_ANSI_KeypadEnter: .paste(plainText: false)
+        case kVK_Escape: .escape
+        default: nil
         }
-        // ⌘− / ⌘= (⌘+ with Shift). Without ⌘ these keys type into search.
-        if mods == .command || mods == [.command, .shift] {
-            if keyCode == kVK_ANSI_Minus || keyCode == kVK_ANSI_KeypadMinus { return .compact(true) }
-            if keyCode == kVK_ANSI_Equal || keyCode == kVK_ANSI_KeypadPlus { return .compact(false) }
-        }
-        if mods == .command, let index = digitKeyCodes.firstIndex(of: keyCode) {
-            return .select(index: index)
-        }
-        return nil
     }
 }

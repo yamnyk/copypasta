@@ -5,10 +5,16 @@ import SwiftUI
 /// Shows and hides the picker strip and routes its keys.
 @MainActor
 final class PickerController {
-    private let model: AppModel
-    private let state = PickerState()
-    private var panel: PickerPanel?
-    private var keyMonitor: Any?
+    let model: AppModel
+    let state = PickerState()
+    private(set) var panel: PickerPanel?
+    var keyMonitor: Any?
+    /// The configurable shortcuts, re-read whenever UserDefaults change (Settings > Shortcuts).
+    var bindings: PickerBindings {
+        get { state.bindings }
+        set { if newValue != state.bindings { state.bindings = newValue } }
+    }
+    private var defaultsObserver: NSObjectProtocol?
     /// Set between Settings closing and the strip becoming key again (see `endPreview`).
     private var isHandingBack = false
     private var handBackObserver: NSObjectProtocol?
@@ -26,6 +32,16 @@ final class PickerController {
 
     init(model: AppModel) {
         self.model = model
+        refreshBindings()
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshBindings() }
+        }
+    }
+
+    func refreshBindings() {
+        bindings = PickerBindings.current(digitModifiers: model.settings.cardDigitModifiers)
     }
 
     var isVisible: Bool { panel?.isVisible ?? false }
@@ -41,7 +57,7 @@ final class PickerController {
     }
 
     func show() {
-        state.reset(compact: model.settings.compactByDefault)
+        state.reset(compact: model.settings.compactByDefault, locked: initialLock)
         model.reload()
         let rect = targetFrame()
         let panel = self.panel ?? makePanel()
@@ -86,7 +102,7 @@ final class PickerController {
     func showPreview(below window: NSWindow?) {
         removeKeyMonitor()
         if !isVisible {
-            state.reset(compact: model.settings.compactByDefault)
+            state.reset(compact: model.settings.compactByDefault, locked: initialLock)
             model.reload()
         }
         let panel = self.panel ?? makePanel()
@@ -158,15 +174,26 @@ final class PickerController {
         }
     }
 
+    private var initialLock: Bool {
+        PickerFlow.initialLock(remember: model.settings.rememberLock, last: model.settings.lastLockState)
+    }
+
     /// The strip's frame on `screen`, or on the screen under the mouse.
     private func targetFrame(on screen: NSScreen? = nil) -> NSRect {
         let mouse = NSEvent.mouseLocation
         let screen =
             screen ?? NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
             ?? NSScreen.screens[0]
-        let frame = screen.visibleFrame
-        let height = min(model.settings.stripHeight(compact: state.isCompact), frame.height * 0.8)
-        return NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: height)
+        return Self.stripFrame(
+            screenFrame: screen.frame, visibleFrame: screen.visibleFrame,
+            height: model.settings.stripHeight(compact: state.isCompact))
+    }
+
+    /// Full screen width, so a Dock on the left or right is covered while the strip is open (#11);
+    /// the bottom edge stays above a Dock at the bottom. The height is capped at 80% of the space.
+    static func stripFrame(screenFrame: NSRect, visibleFrame: NSRect, height: CGFloat) -> NSRect {
+        let height = min(height, visibleFrame.height * 0.8)
+        return NSRect(x: screenFrame.minX, y: visibleFrame.minY, width: screenFrame.width, height: height)
     }
 
     private func makePanel() -> PickerPanel {
@@ -183,7 +210,9 @@ final class PickerController {
             onOpenSettings: { [weak self] in
                 // Settings turns the strip into a live preview; it is not hidden.
                 self?.onOpenSettings?()
-            }
+            },
+            onToggleLock: { [weak self] in self?.toggleLock() },
+            onClose: { [weak self] in self?.hide() }
         )
         panel.contentView = NSHostingView(rootView: view)
         panel.onResignKey = { [weak self] in
@@ -204,7 +233,7 @@ final class PickerController {
     }
 
     /// Sets compact mode for this opening only and animates the strip to that mode's height.
-    private func setCompact(_ compact: Bool) {
+    func setCompact(_ compact: Bool) {
         guard state.isCompact != compact else { return }
         state.isCompact = compact
         guard let panel else { return }
@@ -217,77 +246,6 @@ final class PickerController {
             context.duration = 0.15
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().setFrame(rect, display: true)
-        }
-    }
-
-    // MARK: Keys
-
-    private func installKeyMonitor() {
-        removeKeyMonitor()
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            let keyCode = Int(event.keyCode)
-            let modifiers = event.modifierFlags
-            let handled = MainActor.assumeIsolated {
-                guard let self, self.isVisible else { return false }
-                return self.handle(keyCode: keyCode, modifiers: modifiers)
-            }
-            return handled ? nil : event
-        }
-    }
-
-    private func removeKeyMonitor() {
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
-        keyMonitor = nil
-    }
-
-    /// Returns true when the key was handled here (and must not reach the search field).
-    private func handle(keyCode: Int, modifiers: NSEvent.ModifierFlags) -> Bool {
-        guard let action = PickerKey.action(keyCode: keyCode, modifiers: modifiers) else {
-            return false
-        }
-        let items = state.filtered(model.items)
-        switch action {
-        case .previous, .next, .select:
-            moveSelection(action, count: items.count)
-        case .paste(let plain):
-            if items.indices.contains(state.selectedIndex) { paste(items[state.selectedIndex], plainText: plain) }
-        case .delete:
-            if items.indices.contains(state.selectedIndex) {
-                model.delete(items[state.selectedIndex])
-                state.selectedIndex = min(state.selectedIndex, max(state.filtered(model.items).count - 1, 0))
-            }
-        case .compact(let compact):
-            setCompact(compact)
-        case .escape:
-            if state.query.isEmpty {
-                hide()
-            } else {
-                state.query = ""
-                state.selectedIndex = 0
-            }
-        }
-        return true
-    }
-
-    private func moveSelection(_ action: PickerKey, count: Int) {
-        switch action {
-        case .previous:
-            state.selectedIndex = max(0, state.selectedIndex - 1)
-        case .next:
-            state.selectedIndex = min(max(count - 1, 0), state.selectedIndex + 1)
-        case .select(let index) where index < count:
-            state.selectedIndex = index
-        default:
-            break
-        }
-    }
-
-    private func paste(_ item: ClipSummary, plainText: Bool) {
-        guard !state.isPreview else { return }
-        hide()
-        // Let the window server finish hiding the panel before posting ⌘V.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            self?.model.paste(item, plainText: plainText)
         }
     }
 }
@@ -336,6 +294,8 @@ extension PickerController {
     /// Without a click it is likely a desktop switch (swipe, ⌃←/→), announced only after the
     /// animation: wait for it, and close only if no switch came and the strip is still not key.
     fileprivate func resignedKey() {
+        // Locked: the strip stays until Esc, the close button or the open hotkey.
+        guard PickerFlow.closesOnClickOutside(locked: state.isLocked) else { return }
         if NSEvent.pressedMouseButtons != 0 {
             hide()
             return

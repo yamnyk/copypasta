@@ -7,6 +7,8 @@ Run on macOS 27 before calling a release done. Tick each line.
 - [ ] The Accessibility window appears at launch; **Open System Settings** opens the Accessibility pane; turning copypasta on switches the status to "Access granted ✓" within a second.
 - [ ] **Later** closes the window; picking a card then only copies, and the "Copied — press ⌘V" hint appears.
 - [ ] UI is Ukrainian by default; Settings > General > Language > English, **Restart Now**, UI is English.
+- [ ] Fresh install: after access is granted, **Next** shows "How the picker works"; **Done** closes it; it does not come back on the next launch, and "What's new" never appears.
+- [ ] Update from the previous release: "What's new" appears once at first launch (Dock fix, lock, close button, Esc, configurable shortcuts); **Open Shortcuts Settings** opens Settings on Shortcuts; it does not appear on the next launch.
 
 ## Capture and cards
 - [ ] Copy plain text: a Text card appears first in ⌃⌘V.
@@ -19,13 +21,23 @@ Run on macOS 27 before calling a release done. Tick each line.
 
 ## Picker
 - [ ] ⌃⌘V opens the strip on the screen with the mouse cursor (test a second display).
+- [ ] Dock on the left, then on the right: the strip touches both screen edges and covers the Dock. Dock at the bottom: the strip sits right above it. Dock hidden: the strip reaches the bottom.
 - [ ] Works over a full-screen app.
 - [ ] ← → move, ↩ pastes into TextEdit, the Safari address bar, VS Code and Terminal; focus stays in the target app.
 - [ ] ⇧↩ pastes rich text as plain text.
 - [ ] ⌘1–⌘9 select cards, also with the Ukrainian keyboard layout.
 - [ ] ⌘⌫ deletes the selected card.
-- [ ] Typing filters cards (case and accents ignored); Esc clears the search, a second Esc closes.
+- [ ] Typing filters cards (case and accents ignored); Esc leaves the search and keeps the filter, typing a letter goes back to search and appends it, a second Esc closes.
 - [ ] Clicking outside closes the strip; clicking a card pastes it.
+- [ ] The close button (✕, right end of the top bar) closes the strip, in both styles.
+
+## Lock
+- [ ] ⌘L and the lock button toggle the lock; the button shows the on state; the tooltip and the hint bar show the current lock key.
+- [ ] Locked: clicking another app leaves the strip visible; ↩ pastes into TextEdit, Safari, Terminal and VS Code, the strip stays visible and typing goes to the target app; clicking the strip and pasting again works.
+- [ ] Locked: ⌃⌘V closes; Esc (twice with search text) closes; ✕ closes.
+- [ ] Locked across a desktop switch: the strip comes back on the new desktop.
+- [ ] Without **Remember lock between openings**, every opening starts unlocked. With it on, closing while locked opens locked next time; unlocking and closing opens unlocked.
+- [ ] Settings preview: lock and close buttons are drawn but do nothing.
 - [ ] Dragging the top edge resizes the strip; the height is remembered.
 
 ## Sensitive items
@@ -38,6 +50,12 @@ Run on macOS 27 before calling a release done. Tick each line.
 ## Settings and menu
 - [ ] History size 10: older cards beyond 10 are removed at once; a custom size (e.g. 37) works.
 - [ ] Changing the hotkey in Shortcuts takes effect without a restart.
+- [ ] Shortcuts tab lists arrows, ↩ and Esc as fixed, and recorders for plain-text paste, lock, compact on, compact off and delete, plus ⌃⌥⇧⌘ toggles for 1–9.
+- [ ] Record ⌥K for lock: ⌥K locks in the picker, the tooltip and hint bar say ⌥K, ⌘L types into search.
+- [ ] Record ⌘L (lock's key) for delete: refused with a message naming "Lock the picker open". Record ⌘3 for anything: refused, names "Select card 1–9".
+- [ ] 1–9 modifier ⌥ only: ⌥1–9 select cards, ⌘1–9 don't; turning off the last of ⌃⌥⌘ is refused with a message.
+- [ ] Recording a key without ⌘, ⌥ or ⌃ beeps and is not saved.
+- [ ] **Reset All Shortcuts** restores every default, including ⌃⌘V and ⌘ for 1–9.
 - [ ] Maximum item size 1 MB: a bigger image is not saved.
 - [ ] Launch at login: after logging out and in, copypasta is running.
 - [ ] Pause capture for 15 minutes from the menu: copies are not saved; **Resume capture** restores it.
@@ -50,8 +68,8 @@ Run on macOS 27 before calling a release done. Tick each line.
 - [ ] With text from Terminal, a 1Password password, an image, a link from Safari and `#FF1F1F` in history, a screenshot of the picker matches `mockup.png` in the sticker-picker plan folder: white top line, black strip, cream cards with ink borders and white rings, ⌘1–⌘5 badges, tilted cards, the selected card straight, lifted, with an acid-yellow outline.
 - [ ] The password card is black with a red ring, a red star, the eye button under the star and an acid countdown; when selected it has both the red ring and the yellow outline.
 - [ ] Each card shows its kind in Unbounded capitals with its size info (characters, image size or bytes) next to it, and the source app icon and name with the time at the bottom.
-- [ ] The top bar shows the configured hotkey as keycaps (change it in Shortcuts and reopen), the search field, item count, compact toggle, pause and settings; the hint bar shows move, paste, plain text, jump to card, delete and close.
-- [ ] ⌘− turns compact mode on and ⌘= (or ⌘+) turns it off; plain − and = still type into search; the hint bar shows "⌘ − компактно".
+- [ ] The top bar shows the configured hotkey as keycaps (change it in Shortcuts and reopen), the search field, item count, lock, compact toggle, pause, settings and close; the hint bar shows move, paste, plain text, jump to card, delete, compact, lock and close.
+- [ ] ⌘− (or keypad −) turns compact mode on and ⌘= (or ⌘+, keypad +) turns it off; plain − and = still type into search; the hint bar shows "⌘ − компактно". With compact off recorded as ⌥=, ⌥+ and ⌥ keypad+ work too.
 - [ ] A wide screenshot and a tall image both fit inside their card, framed, without covering the label or footer.
 - [ ] The compact toggle switches modes for this opening only; each mode remembers its own dragged height; the next opening follows **Compact mode by default**.
 - [ ] At the minimum height of each mode, nothing is clipped: badges, the lifted card and the yellow outline are fully visible.

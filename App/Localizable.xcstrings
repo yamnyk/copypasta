@@ -171,6 +171,16 @@
     "1–500": {
       "shouldTranslate": false
     },
+    "A close button (✕) at the right end of the top bar.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка закриття (✕) праворуч на верхній панелі смуги."
+          }
+        }
+      }
+    },
     "Access granted ✓": {
       "localizations": {
         "uk": {
@@ -197,6 +207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Усі збережені копії буде видалено. Цю дію не можна скасувати."
+          }
+        }
+      }
+    },
+    "Already used by “%@”.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже використовується: «%@»."
           }
         }
       }
@@ -261,6 +281,16 @@
         }
       }
     },
+    "Change any shortcut in Settings › Shortcuts.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будь-яке скорочення можна змінити в Налаштування › Скорочення."
+          }
+        }
+      }
+    },
     "Check for updates…": {
       "localizations": {
         "uk": {
@@ -301,16 +331,6 @@
         }
       }
     },
-    "Clear search, then close": {
-      "localizations": {
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Очистити пошук, потім закрити"
-          }
-        }
-      }
-    },
     "Clear the whole history?": {
       "localizations": {
         "uk": {
@@ -327,6 +347,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Натисніть «Відкрити Системні параметри» нижче."
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрити"
+          }
+        }
+      }
+    },
+    "Close (Esc)": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрити (Esc)"
           }
         }
       }
@@ -361,22 +401,22 @@
         }
       }
     },
-    "Compact mode (⌘= to turn off)": {
+    "Compact mode (%@ to turn off)": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Компактний режим (⌘= — вимкнути)"
+            "value": "Компактний режим (%@, щоб вимкнути)"
           }
         }
       }
     },
-    "Compact mode (⌘−)": {
+    "Compact mode (%@)": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Компактний режим (⌘−)"
+            "value": "Компактний режим (%@)"
           }
         }
       }
@@ -387,6 +427,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Компактний режим за замовчуванням"
+          }
+        }
+      }
+    },
+    "Compact mode off": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вимкнути компактний режим"
+          }
+        }
+      }
+    },
+    "Compact mode on": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увімкнути компактний режим"
           }
         }
       }
@@ -491,6 +551,16 @@
         }
       }
     },
+    "Every picker shortcut can now be changed in Settings › Shortcuts.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кожне скорочення смуги тепер можна змінити в Налаштування › Скорочення."
+          }
+        }
+      }
+    },
     "Everything in the old history is deleted for good. This can't be undone.": {
       "localizations": {
         "uk": {
@@ -581,6 +651,16 @@
         }
       }
     },
+    "How the picker works": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Як працює смуга"
+          }
+        }
+      }
+    },
     "If copypasta is already on but nothing changes, select it, remove it with −, and click Open System Settings again.": {
       "localizations": {
         "uk": {
@@ -631,6 +711,16 @@
         }
       }
     },
+    "Keep at least one of ⌃, ⌥ or ⌘.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Залиште хоча б одну з клавіш ⌃, ⌥ або ⌘."
+          }
+        }
+      }
+    },
     "Language": {
       "localizations": {
         "uk": {
@@ -671,12 +761,62 @@
         }
       }
     },
+    "Leave search, then close": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вийти з пошуку, потім закрити"
+          }
+        }
+      }
+    },
     "Link": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Посилання"
+          }
+        }
+      }
+    },
+    "Lock open (%@)": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріпити відкритою (%@)"
+          }
+        }
+      }
+    },
+    "Lock the picker open": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріпити смугу відкритою"
+          }
+        }
+      }
+    },
+    "Lock the strip with ⌘L or the lock button to paste several items in a row. Esc or ✕ closes it.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріпіть смугу через ⌘L або кнопку із замком, щоб вставити кілька елементів поспіль. Esc або ✕ її закриває."
+          }
+        }
+      }
+    },
+    "Locked: stays open until Esc or ✕ (%@ to unlock)": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріплено: смуга відкрита до Esc або ✕ (%@, щоб відкріпити)"
           }
         }
       }
@@ -701,12 +841,32 @@
         }
       }
     },
-    "Nothing matches “%@” · Esc to clear": {
+    "Next": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нічого не знайдено за «%@» · Esc — очистити"
+            "value": "Далі"
+          }
+        }
+      }
+    },
+    "Nothing matches “%@”": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нічого не збігається з «%@»"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гаразд"
           }
         }
       }
@@ -727,6 +887,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Увімк."
+          }
+        }
+      }
+    },
+    "Only combinations with ⌘, ⌥ or ⌃ can be recorded. Moving between cards (arrows), paste (↩) and Esc are fixed.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записати можна лише поєднання з ⌘, ⌥ або ⌃. Перехід між картками (стрілки), вставлення (↩) та Esc не змінюються."
+          }
+        }
+      }
+    },
+    "Open Shortcuts Settings": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити скорочення"
           }
         }
       }
@@ -821,12 +1001,32 @@
         }
       }
     },
+    "Remember lock between openings": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пам’ятати закріплення між відкриттями"
+          }
+        }
+      }
+    },
     "Reset": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Скинути"
+          }
+        }
+      }
+    },
+    "Reset All Shortcuts": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скинути всі скорочення"
           }
         }
       }
@@ -1109,12 +1309,42 @@
         }
       }
     },
+    "The first Esc leaves the search and keeps your filter; the second closes. Type to search again.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перший Esc виходить із пошуку й залишає фільтр, другий закриває. Почніть друкувати, щоб шукати знову."
+          }
+        }
+      }
+    },
+    "The first Esc leaves the search; the second closes the strip.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перший Esc виходить із пошуку, другий закриває смугу."
+          }
+        }
+      }
+    },
     "The history can't be decrypted or the database is damaged. You can try again or start a new, empty history.": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Історію не вдається розшифрувати, або базу даних пошкоджено. Можна спробувати ще раз або почати нову, порожню історію."
+          }
+        }
+      }
+    },
+    "The strip now spans the whole screen width, even with the Dock on the side.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смуга тепер займає всю ширину екрана, навіть коли Dock збоку."
           }
         }
       }
@@ -1155,6 +1385,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "До відновлення"
+          }
+        }
+      }
+    },
+    "What's new in copypasta": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що нового в copypasta"
+          }
+        }
+      }
+    },
+    "When on, the picker opens locked if it was locked when it last closed.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Якщо увімкнено, смуга відкривається закріпленою, якщо була закріплена, коли її востаннє закрили."
           }
         }
       }
@@ -1239,6 +1489,16 @@
         }
       }
     },
+    "lock": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "закріпити"
+          }
+        }
+      }
+    },
     "move": {
       "localizations": {
         "uk": {
@@ -1292,6 +1552,16 @@
     },
     "••••••••": {
       "shouldTranslate": false
+    },
+    "⌃⌘V opens the strip. Pick a card with the arrows or ⌘1–9 and press ↩ to paste it.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃⌘V відкриває смугу. Виберіть картку стрілками або ⌘1–9 і натисніть ↩, щоб вставити її."
+          }
+        }
+      }
     },
     "⌘%lld": {
       "shouldTranslate": false
