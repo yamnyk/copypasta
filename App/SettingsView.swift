@@ -9,6 +9,8 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private var window: NSWindow?
+    /// The selected tab; What's new opens Settings on Shortcuts.
+    private let navigation = SettingsNavigation()
     /// Called after the window is on screen, with the window; the picker shows a live preview.
     var onShow: ((NSWindow) -> Void)?
     /// Called when the window closes.
@@ -20,7 +22,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     /// Shows Settings on `screen` (the picker's screen, or the one under the mouse), so the live
     /// preview strip and Settings are always on the same display.
-    func show(on screen: NSScreen? = nil) {
+    func show(on screen: NSScreen? = nil, tab: SettingsTab? = nil) {
+        if let tab { navigation.tab = tab }
         if window == nil {
             let window = SettingsWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 520, height: 420),
@@ -29,7 +32,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                 defer: false
             )
             window.title = String(localized: "copypasta Settings")
-            window.contentView = NSHostingView(rootView: SettingsView(model: model))
+            window.contentView = NSHostingView(rootView: SettingsView(model: model, navigation: navigation))
             window.isReleasedWhenClosed = false
             // Follows the user across Spaces, like the preview strip below it.
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -69,20 +72,35 @@ private final class SettingsWindow: NSWindow {
     override var canBecomeMain: Bool { false }
 }
 
+enum SettingsTab: Hashable {
+    case general, shortcuts, privacy, appearance
+}
+
+@MainActor
+@Observable
+final class SettingsNavigation {
+    var tab: SettingsTab = .general
+}
+
 /// Settings: toolbar-style tabs per the design brief.
 struct SettingsView: View {
     let model: AppModel
+    @Bindable var navigation: SettingsNavigation
 
     var body: some View {
-        TabView {
+        TabView(selection: $navigation.tab) {
             GeneralTab(model: model)
                 .tabItem { Label("General", systemImage: "gearshape") }
-            ShortcutsTab()
+                .tag(SettingsTab.general)
+            ShortcutsTab(settings: model.settings)
                 .tabItem { Label("Shortcuts", systemImage: "keyboard") }
+                .tag(SettingsTab.shortcuts)
             PrivacyTab(model: model)
                 .tabItem { Label("Privacy", systemImage: "hand.raised") }
+                .tag(SettingsTab.privacy)
             AppearanceTab(settings: model.settings)
                 .tabItem { Label("Appearance", systemImage: "paintbrush") }
+                .tag(SettingsTab.appearance)
         }
         .padding(16)
         .frame(width: 520)
@@ -116,6 +134,12 @@ private struct GeneralTab: View {
                         }
                     }
                 }
+            }
+            Section {
+                Toggle("Remember lock between openings", isOn: $settings.rememberLock)
+                Text("When on, the picker opens locked if it was locked when it last closed.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             Section {
                 Toggle("Launch at login", isOn: $settings.launchAtLogin)
@@ -168,36 +192,6 @@ private struct GeneralTab: View {
         } set: { value in
             model.settings.historyLimit = HistoryLimit.clamp(value)
             model.applyHistoryLimit()
-        }
-    }
-}
-
-// MARK: Shortcuts
-
-private struct ShortcutsTab: View {
-    var body: some View {
-        Form {
-            KeyboardShortcuts.Recorder("Open history:", name: .togglePicker)
-            Text("Avoid shortcuts that use only ⌥ and ⇧: macOS blocks them in password fields.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Section("In the picker") {
-                shortcutRow("← → or ↑ ↓", "Move between cards")
-                shortcutRow("↩", "Paste")
-                shortcutRow("⇧↩", "Paste as plain text")
-                shortcutRow("⌘1 – ⌘9", "Select card 1–9")
-                shortcutRow("⌘⌫", "Delete the selected card")
-                shortcutRow("Esc", "Clear search, then close")
-            }
-        }
-        .formStyle(.grouped)
-    }
-
-    private func shortcutRow(_ keys: String, _ action: LocalizedStringKey) -> some View {
-        LabeledContent {
-            Text(verbatim: keys).font(.system(.body, design: .monospaced))
-        } label: {
-            Text(action)
         }
     }
 }

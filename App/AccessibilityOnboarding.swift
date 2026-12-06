@@ -7,16 +7,31 @@ import SwiftUI
 final class AccessibilityOnboarding {
     private var window: NSWindow?
     private let model = AccessibilityOnboardingModel()
+    /// Fresh install: after access is granted, one more step explains the picker.
+    var showsPickerIntro: Bool {
+        get { model.showsPickerIntro }
+        set { model.showsPickerIntro = newValue }
+    }
+    /// Called once the picker step was shown and dismissed.
+    var onPickerIntroDone: (() -> Void)?
 
-    /// Shows the window only if access is missing.
+    /// Shows the window if access is missing, or if a fresh install still owes the picker step.
     func showIfNeeded() {
-        guard !Paster.isTrusted else { return }
+        guard !Paster.isTrusted || showsPickerIntro else { return }
         show()
     }
 
     func show() {
         if window == nil {
-            let view = AccessibilityOnboardingView(model: model) { [weak self] in self?.close() }
+            let view = AccessibilityOnboardingView(
+                model: model,
+                onClose: { [weak self] in self?.close() },
+                onPickerIntroDone: { [weak self] in
+                    self?.model.showsPickerIntro = false
+                    self?.close()
+                    self?.onPickerIntroDone?()
+                }
+            )
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 460, height: 360),
                 styleMask: [.titled, .closable],
@@ -29,6 +44,8 @@ final class AccessibilityOnboarding {
             window.center()
             self.window = window
         }
+        // Access is already there (e.g. a reinstall): go straight to the picker step.
+        if Paster.isTrusted && model.showsPickerIntro { model.isOnPickerIntro = true }
         model.startPolling()
         // A menu bar app has to activate itself, or the window opens behind other apps.
         NSApp.activate(ignoringOtherApps: true)
@@ -45,6 +62,9 @@ final class AccessibilityOnboarding {
 @Observable
 final class AccessibilityOnboardingModel {
     private(set) var isGranted = Paster.isTrusted
+    var showsPickerIntro = false
+    /// On the picker step (after "Next").
+    var isOnPickerIntro = false
     private var timer: Timer?
 
     func startPolling() {
@@ -70,10 +90,19 @@ final class AccessibilityOnboardingModel {
 }
 
 private struct AccessibilityOnboardingView: View {
-    let model: AccessibilityOnboardingModel
+    @Bindable var model: AccessibilityOnboardingModel
     let onClose: () -> Void
+    let onPickerIntroDone: () -> Void
 
     var body: some View {
+        if model.isOnPickerIntro {
+            PickerIntroView(onDone: onPickerIntroDone)
+        } else {
+            accessStep
+        }
+    }
+
+    private var accessStep: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: "hand.raised.square.fill")
@@ -105,7 +134,10 @@ private struct AccessibilityOnboardingView: View {
 
             HStack {
                 Spacer()
-                if model.isGranted {
+                if model.isGranted && model.showsPickerIntro {
+                    Button("Next") { model.isOnPickerIntro = true }
+                        .keyboardShortcut(.defaultAction)
+                } else if model.isGranted {
                     Button("Done", action: onClose)
                         .keyboardShortcut(.defaultAction)
                 } else {

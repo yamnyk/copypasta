@@ -40,6 +40,11 @@ final class AppSettings {
         static let compactByDefault = "compactByDefault"
         static let backgroundTint = "backgroundTint"
         static let pickerStyle = "pickerStyle"
+        static let rememberLock = "rememberLock"
+        static let lastLockState = "lastLockState"
+        static let cardDigitModifiers = "cardDigitModifiers"
+        static let whatsNewRevision = "whatsNewRevision"
+        static let pickerIntroPending = "pickerIntroPending"
     }
 
     static let maxStripHeight: Double = 600
@@ -89,6 +94,18 @@ final class AppSettings {
         didSet { defaults.set(backgroundTint, forKey: Key.backgroundTint) }
     }
     var pickerStyle: PickerStyle { didSet { defaults.set(pickerStyle.rawValue, forKey: Key.pickerStyle) } }
+    /// The picker's lock carries over from one opening to the next.
+    var rememberLock: Bool { didSet { defaults.set(rememberLock, forKey: Key.rememberLock) } }
+    /// The lock state the picker had last; used only while `rememberLock` is on.
+    var lastLockState: Bool { didSet { defaults.set(lastLockState, forKey: Key.lastLockState) } }
+    /// The modifiers that, with 1–9, jump to a card. Always holds at least one of ⌃ ⌥ ⌘.
+    var cardDigitModifiers: NSEvent.ModifierFlags {
+        didSet { defaults.set(Int(cardDigitModifiers.rawValue), forKey: Key.cardDigitModifiers) }
+    }
+    /// The last "What's new" revision this user saw (nil: never launched this or a later build).
+    var whatsNewRevision: Int? { didSet { defaults.set(whatsNewRevision, forKey: Key.whatsNewRevision) } }
+    /// A fresh install still has to see the picker intro step of onboarding.
+    var pickerIntroPending: Bool { didSet { defaults.set(pickerIntroPending, forKey: Key.pickerIntroPending) } }
 
     /// Capture is paused until this date (`distantFuture` = until resumed). Not persisted.
     var pausedUntil: Date?
@@ -126,6 +143,14 @@ final class AppSettings {
         compactByDefault = defaults.bool(forKey: Key.compactByDefault)
         let tint = defaults.object(forKey: Key.backgroundTint) as? Double ?? Self.defaultBackgroundTint
         backgroundTint = Self.clamp(tint, to: 0...1)
+        rememberLock = defaults.bool(forKey: Key.rememberLock)
+        lastLockState = defaults.bool(forKey: Key.lastLockState)
+        let storedDigits = (defaults.object(forKey: Key.cardDigitModifiers) as? Int).map {
+            NSEvent.ModifierFlags(rawValue: UInt($0))
+        }
+        cardDigitModifiers = PickerBindings.validDigitModifiers(storedDigits) ?? PickerBindings.defaultDigitModifiers
+        whatsNewRevision = defaults.object(forKey: Key.whatsNewRevision) as? Int
+        pickerIntroPending = defaults.bool(forKey: Key.pickerIntroPending)
     }
 
     var isPaused: Bool {

@@ -13,6 +13,8 @@ struct PickerView: View {
     let onResize: (CGFloat) -> Void
     let onToggleCompact: () -> Void
     let onOpenSettings: () -> Void
+    let onToggleLock: () -> Void
+    let onClose: () -> Void
 
     @FocusState private var searchFocused: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -41,7 +43,7 @@ struct PickerView: View {
                 cards(items)
             }
             if !state.isCompact {
-                HintBar()
+                HintBar(bindings: state.bindings)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -52,8 +54,13 @@ struct PickerView: View {
         .environment(\.pickerStyle, style)
         // While Settings is open the strip is only a preview.
         .allowsHitTesting(!state.isPreview)
-        .onAppear { searchFocused = !state.isPreview }
-        .onChange(of: state.isPreview) { _, preview in searchFocused = !preview }
+        .onAppear { searchFocused = !state.isPreview && state.isSearchFocused }
+        .onChange(of: state.isPreview) { _, preview in searchFocused = !preview && state.isSearchFocused }
+        // Esc moves focus from search to the cards; typing moves it back (see PickerController).
+        .onChange(of: state.isSearchFocused) { _, focused in searchFocused = focused && !state.isPreview }
+        .onChange(of: searchFocused) { _, focused in
+            if !state.isPreview { state.isSearchFocused = focused }
+        }
         .onChange(of: state.query) { state.selectedIndex = 0 }
     }
 
@@ -118,6 +125,7 @@ struct PickerView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
+            lockButton.buttonStyle(.borderless)
             compactButton.buttonStyle(.borderless)
             Button {
                 model.settings.isPaused ? model.resume() : model.pause(minutes: nil)
@@ -131,20 +139,10 @@ struct PickerView: View {
             }
             .buttonStyle(.borderless)
             .help(Text("Settings"))
+            closeButton.buttonStyle(.borderless)
         }
         .padding(.horizontal, 16)
         .frame(height: SystemMetrics.topBar)
-    }
-
-    private var compactButton: some View {
-        Button(action: onToggleCompact) {
-            Image(
-                systemName: state.isCompact
-                    ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
-        }
-        .help(state.isCompact ? Text("Compact mode (⌘= to turn off)") : Text("Compact mode (⌘−)"))
-        .accessibilityLabel(Text("Compact mode"))
-        .accessibilityValue(state.isCompact ? Text("On") : Text("Off"))
     }
 
     private func topBar(count: Int) -> some View {
@@ -178,12 +176,13 @@ struct PickerView: View {
         .frame(height: StickerMetrics.topBar)
     }
 
-    /// Item count, compact toggle, pause and settings, right side of the top bar.
+    /// Item count, lock, compact toggle, pause, settings and close, right side of the top bar.
     @ViewBuilder private func controls(count: Int) -> some View {
         Text("\(count) items")
             .font(Sticker.mono(12, weight: .bold))
             .foregroundStyle(Sticker.paper)
             .monospacedDigit()
+        lockButton.buttonStyle(StickerButtonStyle(isOn: state.isLocked))
         compactButton.buttonStyle(StickerButtonStyle(isOn: state.isCompact))
         Button {
             model.settings.isPaused ? model.resume() : model.pause(minutes: nil)
@@ -197,6 +196,7 @@ struct PickerView: View {
         }
         .buttonStyle(StickerButtonStyle())
         .help(Text("Settings"))
+        closeButton.buttonStyle(StickerButtonStyle())
     }
 
     private func cards(_ items: [ClipSummary]) -> some View {
@@ -241,7 +241,7 @@ struct PickerView: View {
             if state.query.isEmpty {
                 Text("Copy something — it will appear here")
             } else {
-                Text("Nothing matches “\(state.query)” · Esc to clear")
+                Text("Nothing matches “\(state.query)”")
             }
         }
         .font(isSticker ? Sticker.mono(14, weight: .bold) : .body)
@@ -255,63 +255,6 @@ struct PickerView: View {
         } else {
             state.revealed.insert(id)
         }
-    }
-}
-
-/// The picker hotkey as keycaps, e.g. ⌃ ⌘ V. Follows the shortcut set in Settings.
-private struct HotkeyCaps: View {
-    var body: some View {
-        let parts = Self.parts(of: KeyboardShortcuts.getShortcut(for: .togglePicker))
-        HStack(spacing: 6) {
-            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-                KeycapView(label: part)
-            }
-        }
-    }
-
-    /// Splits a shortcut into modifier glyphs and the key.
-    static func parts(of shortcut: KeyboardShortcuts.Shortcut?) -> [String] {
-        guard let shortcut else { return [] }
-        let modifierGlyphs: Set<Character> = ["⌃", "⌥", "⇧", "⌘", "🌐"]
-        let text = shortcut.description
-        let modifiers = text.prefix { modifierGlyphs.contains($0) }.map(String.init)
-        let key = String(text.dropFirst(modifiers.count))
-        return key.isEmpty ? modifiers : modifiers + [key]
-    }
-}
-
-/// Key hints along the bottom of the strip.
-private struct HintBar: View {
-    @Environment(\.pickerStyle) private var style
-
-    var body: some View {
-        HStack(spacing: 22) {
-            hint(["←", "→"], Text("move"))
-            hint(["↩"], Text("paste"))
-            hint(["⇧", "↩"], Text("plain text"))
-            hint(["⌘", "1–9"], Text("jump to card"))
-            hint(["⌘", "⌫"], Text("delete"))
-            hint(["⌘", "−"], Text("compact"))
-            hint(["esc"], Text("close"))
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, style == .sticker ? 20 : 16)
-        .frame(height: style == .sticker ? StickerMetrics.hintBar : SystemMetrics.hintBar)
-    }
-
-    private func hint(_ keys: [String], _ label: Text) -> some View {
-        HStack(spacing: 4) {
-            ForEach(keys, id: \.self) { KeycapView(label: $0) }
-            if style == .sticker {
-                label
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Sticker.paper)
-                    .padding(.leading, 2)
-            } else {
-                label.font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

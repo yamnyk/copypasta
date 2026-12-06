@@ -65,13 +65,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model: AppModel
     let picker: PickerController
     let onboarding = AccessibilityOnboarding()
-    let updater = Updater()
+    let updater: Updater
+    private let whatsNew = WhatsNewWindow()
+    /// Decided before the updater starts and the history is created (both mark a launch).
+    private let launchIntro: LaunchIntro
     private let hotkey = HotkeyController()
     private let toast = ToastController()
     let settingsWindow: SettingsWindowController
 
     override init() {
-        let model = AppModel(settings: AppSettings())
+        let settings = AppSettings()
+        launchIntro = LaunchIntro.decide(
+            storedRevision: settings.whatsNewRevision,
+            dbExists: AppModel.databaseExists,
+            launchedBefore: UserDefaults.standard.bool(forKey: "SUHasLaunchedBefore"),
+            current: LaunchIntro.currentRevision
+        )
+        updater = Updater()
+        let model = AppModel(settings: settings)
         self.model = model
         picker = PickerController(model: model)
         settingsWindow = SettingsWindowController(model: model)
@@ -90,6 +101,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow.onShow = { [weak self] window in self?.picker.showPreview(below: window) }
         settingsWindow.onClose = { [weak self] in self?.picker.endPreview() }
         picker.onPreviewMovedScreen = { [weak self] screen in self?.settingsWindow.move(to: screen) }
+        showLaunchIntro()
         onboarding.showIfNeeded()
+    }
+
+    private func showLaunchIntro() {
+        let settings = model.settings
+        switch launchIntro {
+        case .none:
+            break
+        case .whatsNew:
+            whatsNew.onOpenShortcuts = { [weak self] in
+                guard let self else { return }
+                self.settingsWindow.show(on: self.picker.screen, tab: .shortcuts)
+            }
+            whatsNew.show()
+        case .onboardingStep:
+            settings.pickerIntroPending = true
+        }
+        if launchIntro != .none { settings.whatsNewRevision = LaunchIntro.currentRevision }
+        onboarding.showsPickerIntro = settings.pickerIntroPending
+        onboarding.onPickerIntroDone = { settings.pickerIntroPending = false }
     }
 }
