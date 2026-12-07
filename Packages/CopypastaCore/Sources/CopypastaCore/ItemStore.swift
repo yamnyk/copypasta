@@ -41,8 +41,18 @@ public final class ItemStore: Sendable {
                 table.column("payload", .blob).notNull()
             }
         }
+        // Pins: metadata only, no content column is touched.
+        migrator.registerMigration("v2-pins") { db in
+            try db.alter(table: "clip") { table in
+                table.add(column: "pinnedAt", .double)
+            }
+            try db.create(index: "clip_on_pinnedAt", on: "clip", columns: ["pinnedAt"])
+        }
         return migrator
     }
+
+    /// Pinned items first (most recently pinned first), then the rest, newest first.
+    static let order = "pinnedAt IS NULL, pinnedAt DESC, lastCopiedAt DESC"
 
     /// Stores a copy, or moves an identical existing copy to the front. Prunes to `limit`.
     /// - Returns: the id of the stored (or bumped) item.
@@ -59,10 +69,14 @@ public final class ItemStore: Sendable {
 
         return try dbQueue.write { db in
             let id: UUID
-            if let existing = try String.fetchOne(
-                db, sql: "SELECT id FROM clip WHERE fingerprint = ?", arguments: [fingerprint]),
-                let existingID = UUID(uuidString: existing)
+            if let existingRow = try Row.fetchOne(
+                db, sql: "SELECT id, pinnedAt FROM clip WHERE fingerprint = ?", arguments: [fingerprint]),
+                let existingID = UUID(uuidString: existingRow["id"])
             {
+                let existing: String = existingRow["id"]
+                let pinned = (existingRow["pinnedAt"] as Double?) != nil
+                // A pinned item stays pinned in its slot; a pinned secret keeps its paused expiry.
+                let expiresAt = pinned ? nil : expiresAt
                 id = existingID
                 try db.execute(
                     sql: """
@@ -100,7 +114,7 @@ public final class ItemStore: Sendable {
                 db,
                 sql: """
                     SELECT id, kind, createdAt, lastCopiedAt, sourceBundleID, isSensitive, expiresAt, byteSize,
-                    preview, thumbnail FROM clip ORDER BY lastCopiedAt DESC
+                    preview, thumbnail, pinnedAt FROM clip ORDER BY \(Self.order)
                     """
             )
             return try rows.compactMap { row in
@@ -109,6 +123,7 @@ public final class ItemStore: Sendable {
                 }
                 let expires: Double? = row["expiresAt"]
                 let thumbnail: Data? = row["thumbnail"]
+                let pinnedAt: Double? = row["pinnedAt"]
                 return ClipSummary(
                     id: id,
                     kind: kind,
@@ -119,7 +134,8 @@ public final class ItemStore: Sendable {
                     expiresAt: expires.map { Date(timeIntervalSince1970: $0) },
                     previewText: try cipher.openString(row["preview"]),
                     thumbnail: try thumbnail.map { try cipher.open($0) },
-                    byteSize: row["byteSize"]
+                    byteSize: row["byteSize"],
+                    pinnedAt: pinnedAt.map { Date(timeIntervalSince1970: $0) }
                 )
             }
         }
@@ -150,11 +166,86 @@ public final class ItemStore: Sendable {
         }
     }
 
-    public func deleteAll() throws {
+    /// "Clear history": removes every item that is not pinned. Pins stay.
+    public func deleteUnpinned() throws {
         try dbQueue.write { db in
-            try db.execute(sql: "DELETE FROM clip")
+            try db.execute(sql: "DELETE FROM clip WHERE pinnedAt IS NULL")
         }
         try dbQueue.vacuum()
+    }
+
+    public func pinnedCount() throws -> Int {
+        try dbQueue.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM clip WHERE pinnedAt IS NOT NULL") ?? 0
+        }
+    }
+
+    /// Pins an item. A pinned sensitive item stops expiring until it is unpinned.
+    public func pin(id: UUID, now: Date) throws {
+        try dbQueue.write { db in
+            try db.execute(
+                sql: "UPDATE clip SET pinnedAt = ?, expiresAt = NULL WHERE id = ? AND pinnedAt IS NULL",
+                arguments: [now.timeIntervalSince1970, id.uuidString]
+            )
+        }
+    }
+
+    /// Unpins an item. A sensitive item's countdown restarts from `now` with the full lifetime.
+    public func unpin(id: UUID, now: Date, sensitiveLifetimeMinutes: Int) throws {
+        let expiry = SensitiveLifecycle.expiry(from: now, lifetimeMinutes: sensitiveLifetimeMinutes)
+        try dbQueue.write { db in
+            try db.execute(
+                sql: """
+                    UPDATE clip SET pinnedAt = NULL,
+                    expiresAt = CASE WHEN isSensitive THEN ? ELSE NULL END WHERE id = ?
+                    """,
+                arguments: [expiry.timeIntervalSince1970, id.uuidString]
+            )
+        }
+    }
+
+    /// Replaces the content of a text, link or colour item, keeping its id, pin and slot.
+    /// When the new text equals another stored item, that item is removed (the result is pinned if
+    /// either was), unless it is sensitive: then nothing changes and the edit fails.
+    public func edit(id: UUID, text: String) throws(ClipEditing.Failure) {
+        do {
+            try dbQueue.write { db in
+                guard
+                    let row = try Row.fetchOne(
+                        db, sql: "SELECT kind, isSensitive, sourceBundleID, pinnedAt FROM clip WHERE id = ?",
+                        arguments: [id.uuidString]),
+                    let kind = ClipKind(rawValue: row["kind"])
+                else { throw ClipEditing.Failure.notFound }
+                guard ClipEditing.isEditable(kind: kind, isSensitive: row["isSensitive"]) else {
+                    throw ClipEditing.Failure.notEditable
+                }
+                let clip = try ClipEditing.clip(text: text, kind: kind, sourceBundleID: row["sourceBundleID"]).get()
+                let fingerprint = cipher.fingerprint(clip.dedupeContent)
+                var pinnedAt: Double? = row["pinnedAt"]
+                if let other = try Row.fetchOne(
+                    db, sql: "SELECT id, isSensitive, pinnedAt FROM clip WHERE fingerprint = ? AND id != ?",
+                    arguments: [fingerprint, id.uuidString])
+                {
+                    if other["isSensitive"] as Bool { throw ClipEditing.Failure.duplicatesSensitive }
+                    if pinnedAt == nil { pinnedAt = other["pinnedAt"] }
+                    try db.execute(sql: "DELETE FROM clip WHERE id = ?", arguments: [other["id"] as String])
+                }
+                try db.execute(
+                    sql: """
+                        UPDATE clip SET fingerprint = ?, byteSize = ?, preview = ?, thumbnail = NULL, payload = ?,
+                        pinnedAt = ? WHERE id = ?
+                        """,
+                    arguments: [
+                        fingerprint, clip.byteSize, try cipher.sealString(clip.previewText),
+                        try cipher.seal(JSONEncoder().encode(clip.representations)), pinnedAt, id.uuidString,
+                    ]
+                )
+            }
+        } catch let failure as ClipEditing.Failure {
+            throw failure
+        } catch {
+            throw .storage(String(describing: error))
+        }
     }
 
     /// Deletes sensitive items whose lifetime ended. Returns their ids.
@@ -174,7 +265,7 @@ public final class ItemStore: Sendable {
         }
     }
 
-    /// Keeps only the newest `limit` items.
+    /// Keeps the pins and only the newest unpinned items, `limit` items in all. Pins are never pruned.
     public func prune(limit: Int) throws {
         try dbQueue.write { db in try Self.prune(db, limit: limit) }
     }
@@ -185,7 +276,11 @@ public final class ItemStore: Sendable {
 
     private static func prune(_ db: Database, limit: Int) throws {
         try db.execute(
-            sql: "DELETE FROM clip WHERE id NOT IN (SELECT id FROM clip ORDER BY lastCopiedAt DESC LIMIT ?)",
+            sql: """
+                DELETE FROM clip WHERE pinnedAt IS NULL AND id NOT IN (
+                SELECT id FROM clip WHERE pinnedAt IS NULL ORDER BY lastCopiedAt DESC
+                LIMIT max(0, ? - (SELECT COUNT(*) FROM clip WHERE pinnedAt IS NOT NULL)))
+                """,
             arguments: [HistoryLimit.clamp(limit)]
         )
     }

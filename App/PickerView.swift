@@ -15,6 +15,11 @@ struct PickerView: View {
     let onOpenSettings: () -> Void
     let onToggleLock: () -> Void
     let onClose: () -> Void
+    let onTogglePin: (ClipSummary) -> Void
+    let onEdit: (ClipSummary) -> Void
+    let onDelete: (ClipSummary) -> Void
+    let onSaveEdit: () -> Void
+    let onCancelEdit: () -> Void
 
     @FocusState private var searchFocused: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -41,6 +46,7 @@ struct PickerView: View {
                 emptyState
             } else {
                 cards(items)
+                    .overlay { editOverlay }
             }
             if !state.isCompact {
                 HintBar(bindings: state.bindings)
@@ -203,10 +209,15 @@ struct PickerView: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: isSticker ? 22 : 14) {
+                    let firstUnpinned = items.firstIndex { !$0.isPinned }
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        if index > 0, index == firstUnpinned {
+                            PinGroupDivider(height: StickerMetrics.cardSide(compact: state.isCompact) * 0.8)
+                        }
                         card(item, index: index)
                             .id(item.id)
                             .onTapGesture { onPaste(item, false) }
+                            .contextMenu { cardMenu(item) }
                     }
                 }
                 .padding(.horizontal, isSticker ? 24 : 16)
@@ -228,11 +239,13 @@ struct PickerView: View {
         if isSticker {
             CardView(
                 item: item, index: index, query: state.query, isSelected: isSelected, isRevealed: isRevealed,
-                isCompact: state.isCompact, store: model.storeForPreviews, model: model, onToggleReveal: onToggle)
+                isCompact: state.isCompact, store: model.storeForPreviews, model: model, onToggleReveal: onToggle,
+                onTogglePin: { onTogglePin(item) })
         } else {
             SystemCardView(
                 item: item, index: index, query: state.query, isSelected: isSelected, isRevealed: isRevealed,
-                isCompact: state.isCompact, store: model.storeForPreviews, model: model, onToggleReveal: onToggle)
+                isCompact: state.isCompact, store: model.storeForPreviews, model: model, onToggleReveal: onToggle,
+                onTogglePin: { onTogglePin(item) })
         }
     }
 
@@ -254,6 +267,34 @@ struct PickerView: View {
             state.revealed.remove(id)
         } else {
             state.revealed.insert(id)
+        }
+    }
+}
+
+// MARK: Pins and editing
+
+extension PickerView {
+    /// Right-click on a card: pin or unpin, edit (text, links and colours) and delete.
+    @ViewBuilder private func cardMenu(_ item: ClipSummary) -> some View {
+        Button(item.isPinned ? "Unpin" : "Pin") { onTogglePin(item) }
+        Button("Edit…") { onEdit(item) }
+            .disabled(!item.isEditable)
+        Divider()
+        Button("Delete", role: .destructive) { onDelete(item) }
+    }
+
+    /// The editor over the cards while one is edited; the cards behind are dimmed and inert.
+    @ViewBuilder private var editOverlay: some View {
+        if let id = state.editingID, let item = model.items.first(where: { $0.id == id }) {
+            ZStack {
+                Rectangle()
+                    .fill(.black.opacity(isSticker ? 0.45 : 0.25))
+                    .contentShape(Rectangle())
+                    .onTapGesture {}
+                EditOverlay(item: item, state: state, onSave: onSaveEdit, onCancel: onCancelEdit)
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 24)
+            }
         }
     }
 }

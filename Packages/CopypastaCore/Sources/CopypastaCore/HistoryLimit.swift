@@ -17,4 +17,9 @@ public enum SettingRanges {
     /// Maximum stored item size in megabytes.
     public static let maxItemMegabytes = 1...100
     public static let defaultMaxItemMegabytes = 10
+    /// Most pinned items allowed (the setting). 9 keeps every pin on a ⌘1–9 slot.
+    public static let pinCap = 1...9
+    public static let defaultPinCap = 5
+    /// Raising the pin cap above this asks for confirmation: more pins crowd the strip.
+    public static let pinCapWarningThreshold = 5
 }

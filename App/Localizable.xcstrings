@@ -181,6 +181,16 @@
         }
       }
     },
+    "A sensitive item already holds this text, so it can't be saved.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей текст уже зберігається як чутливий елемент, тож його не можна зберегти."
+          }
+        }
+      }
+    },
     "Access granted ✓": {
       "localizations": {
         "uk": {
@@ -207,6 +217,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Усі збережені копії буде видалено. Цю дію не можна скасувати."
+          }
+        }
+      }
+    },
+    "All saved copies except pinned ones are deleted. This can't be undone.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усі збережені копії, крім закріплених, буде видалено. Це не можна скасувати."
+          }
+        }
+      }
+    },
+    "Allow more pinned items?": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дозволити більше закріплених елементів?"
           }
         }
       }
@@ -481,6 +511,16 @@
         }
       }
     },
+    "Copies from password managers are masked and deleted after use or when their time runs out.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копії з менеджерів паролів приховано; вони видаляються після використання або коли спливає їхній час."
+          }
+        }
+      }
+    },
     "Copy something — it will appear here": {
       "localizations": {
         "uk": {
@@ -507,6 +547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Власний розмір"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалити"
           }
         }
       }
@@ -547,6 +597,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Перетягніть верхній край смуги, щоб змінити її висоту."
+          }
+        }
+      }
+    },
+    "Edit text, links and colours with ⌘E or a right-click: ⌘↩ saves, Esc cancels. Formatted text, images, files and sensitive items can't be edited.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редагуйте текст, посилання й кольори через ⌘E або правий клік: ⌘↩ зберігає, Esc скасовує. Форматований текст, зображення, файли й чутливі елементи редагувати не можна."
+          }
+        }
+      }
+    },
+    "Edit the selected card": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редагувати вибрану картку"
+          }
+        }
+      }
+    },
+    "Edited text": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст, що редагується"
+          }
+        }
+      }
+    },
+    "Editing": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редагування"
+          }
+        }
+      }
+    },
+    "Edit…": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редагувати…"
+          }
+        }
+      }
+    },
+    "Every copy is saved to an encrypted local history (10 to 500 items).": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кожна копія зберігається в зашифровану локальну історію (від 10 до 500 елементів)."
           }
         }
       }
@@ -711,6 +821,16 @@
         }
       }
     },
+    "Keep %lld": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Залишити %lld"
+          }
+        }
+      }
+    },
     "Keep at least one of ⌃, ⌥ or ⌘.": {
       "localizations": {
         "uk": {
@@ -786,7 +906,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закріпити відкритою (%@)"
+            "value": "Зафіксувати відкритою (%@)"
           }
         }
       }
@@ -796,7 +916,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закріпити смугу відкритою"
+            "value": "Зафіксувати смугу відкритою"
           }
         }
       }
@@ -806,7 +926,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закріпіть смугу через ⌘L або кнопку із замком, щоб вставити кілька елементів поспіль. Esc або ✕ її закриває."
+            "value": "Зафіксуйте смугу через ⌘L або кнопку із замком, щоб вставити кілька елементів поспіль. Esc або ✕ її закриває."
           }
         }
       }
@@ -816,7 +936,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закріплено: смуга відкрита до Esc або ✕ (%@, щоб відкріпити)"
+            "value": "Зафіксовано: смуга відкрита до Esc або ✕ (%@, щоб зняти фіксацію)"
           }
         }
       }
@@ -861,6 +981,16 @@
         }
       }
     },
+    "Now up to %lld: pins can take at most half the history size.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зараз до %lld: закріплені можуть займати щонайбільше половину історії."
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "uk": {
@@ -897,6 +1027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Записати можна лише поєднання з ⌘, ⌥ або ⌃. Перехід між картками (стрілки), вставлення (↩) та Esc не змінюються."
+          }
+        }
+      }
+    },
+    "Only text, links and colours can be edited.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редагувати можна лише текст, посилання й кольори."
           }
         }
       }
@@ -971,6 +1111,106 @@
         }
       }
     },
+    "Pin": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріпити"
+          }
+        }
+      }
+    },
+    "Pin a card with ⌘P to keep it first until you unpin it. Edit text, links and colours with ⌘E.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріпіть картку через ⌘P, щоб вона була першою, доки її не відкріпите. Редагуйте текст, посилання й кольори через ⌘E."
+          }
+        }
+      }
+    },
+    "Pin a card with ⌘P, the pin button or a right-click. Pinned cards stay first, with a folded corner, until you unpin them.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріпіть картку через ⌘P, кнопку-шпильку або правий клік. Закріплені картки із загнутим кутиком стоять першими, доки їх не відкріпите."
+          }
+        }
+      }
+    },
+    "Pin or unpin the selected card": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріпити або відкріпити вибрану картку"
+          }
+        }
+      }
+    },
+    "Pinned items": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріплені елементи"
+          }
+        }
+      }
+    },
+    "Pinned items always come first. With more than 5 they fill most of the strip, and the rest of the history won't fit on the first screen.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріплені елементи завжди йдуть першими. Якщо їх більше за 5, вони займають більшу частину смуги, і решта історії не вміститься на першому екрані."
+          }
+        }
+      }
+    },
+    "Pinned items stay first until you unpin them. They count toward the history size.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закріплені елементи стоять першими, доки їх не відкріпите. Вони входять у розмір історії."
+          }
+        }
+      }
+    },
+    "Pinned limit reached (%lld). Unpin one or raise the limit in Settings.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Досягнуто ліміту закріплених (%lld). Відкріпіть один або збільште ліміт у Налаштуваннях."
+          }
+        }
+      }
+    },
+    "Pinning needs a history size of 2 or more.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для закріплення потрібен розмір історії від 2."
+          }
+        }
+      }
+    },
+    "Pinning needs a history size of 2 or more. Change it in Settings.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для закріплення потрібен розмір історії від 2. Змініть його в Налаштуваннях."
+          }
+        }
+      }
+    },
     "Privacy": {
       "localizations": {
         "uk": {
@@ -1006,7 +1246,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пам’ятати закріплення між відкриттями"
+            "value": "Пам’ятати фіксацію між відкриттями"
           }
         }
       }
@@ -1081,12 +1321,32 @@
         }
       }
     },
+    "Revert": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повернути"
+          }
+        }
+      }
+    },
     "Rich text": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Форматований текст"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зберегти"
           }
         }
       }
@@ -1253,6 +1513,16 @@
         }
       }
     },
+    "Sticker or System style, compact mode and a Ukrainian or English interface.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стиль «Стікер» або «Системний», компактний режим та українська чи англійська мова інтерфейсу."
+          }
+        }
+      }
+    },
     "Strip height": {
       "localizations": {
         "uk": {
@@ -1309,6 +1579,16 @@
         }
       }
     },
+    "The edit couldn't be saved.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося зберегти зміни."
+          }
+        }
+      }
+    },
     "The first Esc leaves the search and keeps your filter; the second closes. Type to search again.": {
       "localizations": {
         "uk": {
@@ -1349,12 +1629,52 @@
         }
       }
     },
+    "The text can't be empty.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст не може бути порожнім."
+          }
+        }
+      }
+    },
     "This happens if you clicked Deny when macOS asked for access after an update. Try again and click Always Allow, or start a new, empty history.": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "Так буває, якщо після оновлення ви натиснули «Заборонити», коли macOS запитувала доступ. Спробуйте ще раз і натисніть «Завжди дозволяти» або почніть нову, порожню історію."
+          }
+        }
+      }
+    },
+    "This has to stay a hex colour, like #FF8800.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тут має лишитися hex-колір, наприклад #FF8800."
+          }
+        }
+      }
+    },
+    "This has to stay a single link.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тут має лишитися одне посилання."
+          }
+        }
+      }
+    },
+    "This text would turn into a link or a colour. Keep it plain text.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей текст став би посиланням або кольором. Залиште звичайний текст."
           }
         }
       }
@@ -1379,12 +1699,68 @@
         }
       }
     },
+    "Unpin": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкріпити"
+          }
+        }
+      }
+    },
+    "Unpin items first: %lld items are pinned.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спершу відкріпіть елементи: закріплено %lld."
+          }
+        }
+      }
+    },
+    "Unpin items first: %lld pinned items need a history size of at least %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Unpin items first: %1$lld pinned items need a history size of at least %2$lld."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спершу відкріпіть елементи: для %1$lld закріплених потрібен розмір історії щонайменше %2$lld."
+          }
+        }
+      }
+    },
     "Until resumed": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
             "value": "До відновлення"
+          }
+        }
+      }
+    },
+    "Up to 5 pins by default (1–9 in Settings › General), and never more than half the history size. Clear history keeps them.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За замовчуванням до 5 закріплених (1–9 у Налаштування › Загальні), але не більше половини розміру історії. Очищення історії їх не видаляє."
+          }
+        }
+      }
+    },
+    "What's new": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що нового"
           }
         }
       }
@@ -1399,12 +1775,22 @@
         }
       }
     },
+    "What's new is now in the menu bar any time.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Що нового» тепер завжди є в меню."
+          }
+        }
+      }
+    },
     "When on, the picker opens locked if it was locked when it last closed.": {
       "localizations": {
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Якщо увімкнено, смуга відкривається закріпленою, якщо була закріплена, коли її востаннє закрили."
+            "value": "Якщо увімкнено, смуга відкривається зафіксованою, якщо була зафіксована, коли її востаннє закрили."
           }
         }
       }
@@ -1479,6 +1865,16 @@
         }
       }
     },
+    "edit": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "редагувати"
+          }
+        }
+      }
+    },
     "jump to card": {
       "localizations": {
         "uk": {
@@ -1494,7 +1890,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "закріпити"
+            "value": "зафіксувати"
           }
         }
       }
@@ -1529,6 +1925,16 @@
         }
       }
     },
+    "pin": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "закріпити"
+          }
+        }
+      }
+    },
     "plain text": {
       "localizations": {
         "uk": {
@@ -1550,8 +1956,28 @@
         }
       }
     },
+    "up to %lld": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "до %lld"
+          }
+        }
+      }
+    },
     "••••••••": {
       "shouldTranslate": false
+    },
+    "⌃⌘V opens a strip of cards at the bottom of the screen; pick one and it pastes into the app you were in.": {
+      "localizations": {
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃⌘V відкриває смугу карток унизу екрана; виберіть картку, і вона вставиться в програму, де ви були."
+          }
+        }
+      }
     },
     "⌃⌘V opens the strip. Pick a card with the arrows or ⌘1–9 and press ↩ to paste it.": {
       "localizations": {

@@ -12,6 +12,9 @@ A free, open-source clipboard history for macOS. It keeps your last copies (10, 
 - **⌘V** works as usual and pastes the latest copy.
 - **⌃⌘V** (configurable) opens a strip of cards at the bottom of the screen. Pick one with the arrow keys, ⌘1–9, search or the mouse, and it pastes into the app you were in. **Settings > Appearance** switches between the sticker style and the plain system look (Style), sets how dark the strip's background is (Background tint) and whether it opens in compact mode (smaller cards, no key hints); the button in the strip's top bar, or ⌘− and ⌘=, switches compact mode for that one opening. The strip spans the full screen width, over a Dock on the left or right.
 - **Lock** (⌘L or the lock button) keeps the strip open while you paste several items in a row: after each paste it stays on screen, and a click on it brings the keyboard back. Clicking outside doesn't close it; Esc, the close button (✕) or ⌃⌘V do. **Settings > General > Remember lock between openings** keeps the lock from one opening to the next.
+- **Pin** (⌘P, the pin button on hover, or right-click > Pin) keeps a card at the front of the strip, with a folded corner and a warm tint, until you unpin it; then it moves through the history like any other copy. The most recently pinned card comes first. Up to 5 pins by default (**Settings > General > Pinned items**, 1–9; going above 5 asks first), and never more than half the history size. Pins count toward the history size but are never pruned, and **Clear history** keeps them. A pinned sensitive item stops expiring until you unpin it; then its countdown starts again.
+- **Edit** (⌘E or right-click > Edit…) changes a text, link or colour card in place: ⌘↩ saves, Esc cancels, and the strip stays open until you do one of them. An edit can't turn a link or colour into something else. Formatted text, images, files and sensitive items can't be edited.
+- **What's new** in the menu bar lists the changes in every release.
 
 Supports macOS 14 Sonoma through macOS 27, on Apple silicon and Intel. The UI is in Ukrainian by default, with English available in Settings.
 
@@ -38,7 +41,7 @@ Without access, picking a card only copies it, and a hint asks you to press ⌘V
 
 - Text, rich text, images, files (as references), links and colors, each with its own card.
 - Copies are encrypted (AES-GCM) in `~/Library/Application Support/copypasta/`. The key is in your login Keychain.
-- Items that password managers mark as concealed or transient are saved masked with a red star. They are deleted after you paste them from the picker, or when their lifetime ends (30 minutes by default), and then also cleared from the clipboard.
+- Items that password managers mark as concealed or transient are saved masked with a red star. They are deleted after you paste them from the picker, or when their lifetime ends (30 minutes by default), and then also cleared from the clipboard. Pinned ones stay until you unpin them.
 - Copies larger than the maximum item size (10 MB by default) are not saved.
 
 ## Keys in the picker
@@ -52,6 +55,8 @@ Without access, picking a card only copies it, and a hint asks you to press ⌘V
 | ⌘⌫ | Delete the selected card |
 | ⌘− / ⌘= | Compact mode on / off (also ⌘+ and the keypad − and +) |
 | ⌘L | Lock the strip open |
+| ⌘P | Pin or unpin the selected card |
+| ⌘E | Edit the selected card (⌘↩ saves, Esc cancels) |
 | Esc | Leave search (the filter stays), then close |
 | Typing | Search (also brings focus back to search after Esc) |
 

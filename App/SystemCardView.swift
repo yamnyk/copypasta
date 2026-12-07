@@ -15,8 +15,12 @@ struct SystemCardView: View {
     let store: ItemStore?
     let model: AppModel
     let onToggleReveal: () -> Void
+    var onTogglePin: () -> Void = {}
 
     @State private var isHovered = false
+    private var shape: CardShape { CardShape(radius: 14, fold: item.isPinned ? 18 : 0) }
+    /// A faint warm wash for pinned cards.
+    static let warm = Color(red: 0.98, green: 0.80, blue: 0.40)
     private var side: CGFloat { StickerMetrics.cardSide(compact: isCompact) }
     private var lineLimit: Int { isCompact ? 4 : 6 }
 
@@ -30,10 +34,20 @@ struct SystemCardView: View {
         }
         .padding(12)
         .frame(width: side, height: side)
-        .background(.background, in: RoundedRectangle(cornerRadius: 14))
+        .background {
+            ZStack {
+                shape.fill(.background)
+                if item.isPinned { shape.fill(Self.warm.opacity(0.16)) }
+            }
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(borderColor, lineWidth: isSelected ? 3 : 1)
+            let width: CGFloat = isSelected ? 3 : 1
+            shape.stroke(borderColor, lineWidth: width).padding(width / 2)
+        }
+        .overlay(alignment: .topLeading) {
+            if item.isPinned {
+                PinFold(size: 18, fill: Self.warm.opacity(0.85), stroke: .primary.opacity(0.35), lineWidth: 1)
+            }
         }
         .onHover { isHovered = $0 }
         .contentShape(RoundedRectangle(cornerRadius: 14))
@@ -64,6 +78,9 @@ struct SystemCardView: View {
                 .padding(.vertical, 2)
                 .background(.quaternary, in: Capsule())
             Spacer(minLength: 0)
+            PinButton(isPinned: item.isPinned, tint: .secondary, action: onTogglePin)
+                .opacity(isHovered ? 1 : 0)
+                .allowsHitTesting(isHovered)
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 Text(RelativeTime.string(for: item.lastCopiedAt, now: context.date))
                     .font(.caption2)

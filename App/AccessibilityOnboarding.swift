@@ -4,7 +4,7 @@ import SwiftUI
 /// The window shown at launch when copypasta lacks Accessibility access. It explains why access is
 /// needed, opens the right System Settings pane, and updates by itself once access is granted.
 @MainActor
-final class AccessibilityOnboarding {
+final class AccessibilityOnboarding: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private let model = AccessibilityOnboardingModel()
     /// Fresh install: after access is granted, one more step explains the picker.
@@ -17,7 +17,7 @@ final class AccessibilityOnboarding {
 
     /// Shows the window if access is missing, or if a fresh install still owes the picker step.
     func showIfNeeded() {
-        guard !Paster.isTrusted || showsPickerIntro else { return }
+        guard isNeeded else { return }
         show()
     }
 
@@ -32,24 +32,22 @@ final class AccessibilityOnboarding {
                     self?.onPickerIntroDone?()
                 }
             )
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 460, height: 360),
-                styleMask: [.titled, .closable],
-                backing: .buffered,
-                defer: false
-            )
-            window.title = "copypasta"
-            window.contentView = NSHostingView(rootView: view)
-            window.isReleasedWhenClosed = false
-            window.center()
+            let window = IntroWindow.make(width: 460, height: 360, rootView: view)
+            window.delegate = self
             self.window = window
         }
         // Access is already there (e.g. a reinstall): go straight to the picker step.
         if Paster.isTrusted && model.showsPickerIntro { model.isOnPickerIntro = true }
         model.startPolling()
         // A menu bar app has to activate itself, or the window opens behind other apps.
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        if let window { IntroWindow.present(window) }
+    }
+
+    /// True when launch has to show this window (access missing, or the fresh-install picker step).
+    var isNeeded: Bool { !Paster.isTrusted || showsPickerIntro }
+
+    func windowWillClose(_ notification: Notification) {
+        model.stopPolling()
     }
 
     private func close() {

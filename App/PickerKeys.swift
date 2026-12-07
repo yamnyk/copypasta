@@ -14,6 +14,8 @@ enum PickerKey: Equatable {
     /// Compact on (default ⌘−) or off (default ⌘=, also ⌘+).
     case compact(Bool)
     case lock
+    case pin
+    case edit
 
     /// Returns nil for keys the search field should get.
     static func action(
@@ -32,6 +34,8 @@ enum PickerKey: Equatable {
         case .compactOn: .compact(true)
         case .compactOff: .compact(false)
         case .delete: .delete
+        case .pin: .pin
+        case .edit: .edit
         }
     }
 
