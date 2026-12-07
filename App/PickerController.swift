@@ -50,6 +50,8 @@ final class PickerController {
 
     func toggle() {
         if isVisible {
+            // An open edit has to be saved or cancelled before the hotkey closes the strip.
+            guard PickerFlow.canClose(editing: state.isEditing) else { return }
             hide()
         } else {
             show()
@@ -212,7 +214,15 @@ final class PickerController {
                 self?.onOpenSettings?()
             },
             onToggleLock: { [weak self] in self?.toggleLock() },
-            onClose: { [weak self] in self?.hide() }
+            onClose: { [weak self] in
+                guard let self, PickerFlow.canClose(editing: self.state.isEditing) else { return }
+                self.hide()
+            },
+            onTogglePin: { [weak self] item in self?.togglePin(item) },
+            onEdit: { [weak self] item in self?.beginEdit(item) },
+            onDelete: { [weak self] item in self?.deleteFromMenu(item) },
+            onSaveEdit: { [weak self] in self?.saveEdit() },
+            onCancelEdit: { [weak self] in self?.state.endEdit() }
         )
         panel.contentView = NSHostingView(rootView: view)
         panel.onResignKey = { [weak self] in
@@ -294,8 +304,10 @@ extension PickerController {
     /// Without a click it is likely a desktop switch (swipe, ⌃←/→), announced only after the
     /// animation: wait for it, and close only if no switch came and the strip is still not key.
     fileprivate func resignedKey() {
-        // Locked: the strip stays until Esc, the close button or the open hotkey.
-        guard PickerFlow.closesOnClickOutside(locked: state.isLocked) else { return }
+        // Locked: the strip stays until Esc, the close button or the open hotkey. Editing: it stays
+        // until the edit is saved or cancelled.
+        guard PickerFlow.closesOnClickOutside(locked: state.isLocked), PickerFlow.canClose(editing: state.isEditing)
+        else { return }
         if NSEvent.pressedMouseButtons != 0 {
             hide()
             return
@@ -303,7 +315,7 @@ extension PickerController {
         let resignedAt = Date()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self, let panel = self.panel, panel.isVisible, !panel.isKeyWindow,
-                !self.state.isPreview, !self.isHandingBack
+                !self.state.isPreview, !self.isHandingBack, !self.state.isEditing
             else { return }
             // A switch shortly before losing key, or any time after it, keeps the strip.
             if self.lastSpaceChange > resignedAt.addingTimeInterval(-0.6) {
