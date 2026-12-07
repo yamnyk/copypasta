@@ -45,6 +45,7 @@ final class AppSettings {
         static let cardDigitModifiers = "cardDigitModifiers"
         static let whatsNewRevision = "whatsNewRevision"
         static let pickerIntroPending = "pickerIntroPending"
+        static let pinCap = "pinCap"
     }
 
     static let maxStripHeight: Double = 600
@@ -107,6 +108,12 @@ final class AppSettings {
     /// A fresh install still has to see the picker intro step of onboarding.
     var pickerIntroPending: Bool { didSet { defaults.set(pickerIntroPending, forKey: Key.pickerIntroPending) } }
 
+    /// The most items that can be pinned (1–9). The cap enforced is also at most half the history
+    /// size, see `PinPolicy.effectiveCap`.
+    var pinCap: Int { didSet { defaults.set(pinCap, forKey: Key.pinCap) } }
+
+    var effectivePinCap: Int { PinPolicy.effectiveCap(setting: pinCap, historyLimit: historyLimit) }
+
     /// Capture is paused until this date (`distantFuture` = until resumed). Not persisted.
     var pausedUntil: Date?
 
@@ -151,6 +158,8 @@ final class AppSettings {
         cardDigitModifiers = PickerBindings.validDigitModifiers(storedDigits) ?? PickerBindings.defaultDigitModifiers
         whatsNewRevision = defaults.object(forKey: Key.whatsNewRevision) as? Int
         pickerIntroPending = defaults.bool(forKey: Key.pickerIntroPending)
+        pinCap = Self.clamp(
+            defaults.object(forKey: Key.pinCap) as? Int ?? SettingRanges.defaultPinCap, to: SettingRanges.pinCap)
     }
 
     var isPaused: Bool {

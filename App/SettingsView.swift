@@ -112,6 +112,13 @@ struct SettingsView: View {
 private struct GeneralTab: View {
     let model: AppModel
     @State private var customSize = false
+    /// Why the last history size change was refused (too many pins for it).
+    @State private var limitRefusal: String?
+    /// A raised pin cap waiting for confirmation, and the value to go back to.
+    @State private var pendingPinCap: Int?
+    @State private var previousPinCap = SettingRanges.defaultPinCap
+    /// Why the last pin cap change was refused (more items are pinned than it allows).
+    @State private var pinCapRefusal: String?
 
     var body: some View {
         @Bindable var settings = model.settings
@@ -134,6 +141,38 @@ private struct GeneralTab: View {
                         }
                     }
                 }
+                if let limitRefusal {
+                    Text(limitRefusal)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+                LabeledContent("Pinned items") {
+                    Stepper(value: pinCapBinding, in: SettingRanges.pinCap) {
+                        Text("up to \(settings.pinCap)").monospacedDigit()
+                    }
+                }
+                Text(pinCapNote(settings))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let pinCapRefusal {
+                    Text(pinCapRefusal)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
+            .alert(
+                "Allow more pinned items?",
+                isPresented: Binding(get: { pendingPinCap != nil }, set: { if !$0 { pendingPinCap = nil } })
+            ) {
+                Button("Keep \(pendingPinCap ?? 0)") { pendingPinCap = nil }
+                Button("Revert", role: .cancel) {
+                    model.settings.pinCap = previousPinCap
+                    pendingPinCap = nil
+                }
+            } message: {
+                Text(
+                    "Pinned items always come first. With more than 5 they fill most of the strip, and the rest of the history won't fit on the first screen."
+                )
             }
             Section {
                 Toggle("Remember lock between openings", isOn: $settings.rememberLock)
@@ -172,6 +211,53 @@ private struct GeneralTab: View {
         .formStyle(.grouped)
     }
 
+    private var pinCapBinding: Binding<Int> {
+        Binding {
+            model.settings.pinCap
+        } set: { value in
+            let old = model.settings.pinCap
+            let pinned = model.pinnedCount
+            guard PinPolicy.canSetPinCap(value, pinnedCount: pinned) else {
+                pinCapRefusal = String(localized: "Unpin items first: \(pinned) items are pinned.")
+                return
+            }
+            pinCapRefusal = nil
+            model.settings.pinCap = value
+            if PinPolicy.needsWarning(from: old, to: value), pendingPinCap == nil {
+                previousPinCap = old
+                pendingPinCap = value
+            } else if pendingPinCap != nil {
+                pendingPinCap = value
+            }
+        }
+    }
+
+    private func pinCapNote(_ settings: AppSettings) -> String {
+        let effective = settings.effectivePinCap
+        if effective == 0 {
+            return String(localized: "Pinning needs a history size of 2 or more.")
+        }
+        if effective < settings.pinCap {
+            return String(localized: "Now up to \(effective): pins can take at most half the history size.")
+        }
+        return String(localized: "Pinned items stay first until you unpin them. They count toward the history size.")
+    }
+
+    /// Sets the history size unless the pinned items would no longer fit (then says why).
+    private func setHistoryLimit(_ value: Int) {
+        let value = HistoryLimit.clamp(value)
+        let pinned = model.pinnedCount
+        guard PinPolicy.canSetHistoryLimit(value, pinnedCount: pinned, setting: model.settings.pinCap) else {
+            let minimum = PinPolicy.minimumHistoryLimit(pinnedCount: pinned)
+            limitRefusal = String(
+                localized: "Unpin items first: \(pinned) pinned items need a history size of at least \(minimum).")
+            return
+        }
+        limitRefusal = nil
+        model.settings.historyLimit = value
+        model.applyHistoryLimit()
+    }
+
     private var presetBinding: Binding<Int> {
         Binding {
             customSize || !HistoryLimit.presets.contains(model.settings.historyLimit) ? 0 : model.settings.historyLimit
@@ -180,8 +266,7 @@ private struct GeneralTab: View {
                 customSize = true
             } else {
                 customSize = false
-                model.settings.historyLimit = value
-                model.applyHistoryLimit()
+                setHistoryLimit(value)
             }
         }
     }
@@ -190,8 +275,7 @@ private struct GeneralTab: View {
         Binding {
             model.settings.historyLimit
         } set: { value in
-            model.settings.historyLimit = HistoryLimit.clamp(value)
-            model.applyHistoryLimit()
+            setHistoryLimit(value)
         }
     }
 }

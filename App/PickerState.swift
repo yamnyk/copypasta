@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import CopypastaCore
 import Foundation
 import Observation
@@ -20,6 +21,12 @@ final class PickerState {
     var isLocked = false
     /// Whether the search field has the keyboard. Esc moves focus from search to the cards.
     var isSearchFocused = true
+    /// The card being edited, its draft text and the reason the last save was refused. While an
+    /// edit is open the strip can't close (see `PickerFlow.canClose`).
+    var editingID: UUID?
+    var editText = ""
+    var editError: String?
+    var isEditing: Bool { editingID != nil }
     /// The configurable shortcuts, for hints and tooltips (kept current by the controller).
     var bindings = PickerBindings.defaults
 
@@ -35,6 +42,19 @@ final class PickerState {
         query = ""
         selectedIndex = 0
         revealed = []
+        endEdit()
+    }
+
+    func beginEdit(_ item: ClipSummary, text: String) {
+        editingID = item.id
+        editText = text
+        editError = nil
+    }
+
+    func endEdit() {
+        editingID = nil
+        editText = ""
+        editError = nil
     }
 }
 
@@ -62,6 +82,25 @@ enum PickerFlow {
     /// Esc, locked or not: first leaves a non-empty search, then closes.
     static func escape(searchFocused: Bool, query: String) -> EscapeResult {
         searchFocused && !query.isEmpty ? .unfocusSearch : .close
+    }
+
+    /// No close path (click outside, the open hotkey, ✕, Esc) closes the strip while a card is
+    /// being edited: the edit has to be saved or cancelled first.
+    static func canClose(editing: Bool) -> Bool { !editing }
+
+    /// While editing, only save (⌘↩) and cancel (Esc) are the picker's; every other key types.
+    enum EditKey: Equatable {
+        case save
+        case cancel
+    }
+
+    static func editKey(keyCode: Int, modifiers: NSEvent.ModifierFlags) -> EditKey? {
+        let relevant = modifiers.intersection([.control, .option, .shift, .command])
+        switch keyCode {
+        case kVK_Escape: return .cancel
+        case kVK_Return, kVK_ANSI_KeypadEnter: return relevant == .command ? .save : nil
+        default: return nil
+        }
     }
 
     /// Losing key to a click outside closes the strip only when it is not locked.

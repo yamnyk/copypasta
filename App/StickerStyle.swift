@@ -43,6 +43,8 @@ enum StickerMetrics {
     static let resizeHandle: CGFloat = 14
     static let topBar: CGFloat = 52
     static let hintBar: CGFloat = 44
+    /// The folded corner of a pinned card.
+    static let fold: CGFloat = 22
 
     static func cardSide(compact: Bool) -> CGFloat { compact ? compactCardSide : cardSide }
 

@@ -40,6 +40,28 @@ Run on macOS 27 before calling a release done. Tick each line.
 - [ ] Settings preview: lock and close buttons are drawn but do nothing.
 - [ ] Dragging the top edge resizes the strip; the height is remembered.
 
+## Pins
+- [ ] ⌘P, the hover pin button and right-click > Pin each pin a card; the same unpin it. Pinned cards have a folded top-left corner and warm tint in both styles, light and dark.
+- [ ] The newest pin comes first; a thin divider with a soft shadow separates pins from the history, and disappears when nothing is pinned. Reduce Transparency and Increase Contrast give a plain line.
+- [ ] With the default cap, a 6th pin is refused with a toast. **Settings > General > Pinned items**: raising it above 5 shows the alert; **Revert** restores the old value, **Keep** keeps it.
+- [ ] Lowering **Pinned items** below the number of pins, or the history size below 2 × pins, is refused with a red note.
+- [ ] History size 10 with 5 pins: copying more keeps all 5 pins and 5 newest others. **Clear history** keeps the pins and its dialog says so.
+- [ ] Copying a pinned item's text again keeps it pinned in the same place.
+- [ ] Searching shows matching pins first.
+- [ ] A pinned sensitive item shows no countdown and does not expire, and pasting it does not delete it. After unpinning, it expires after the full lifetime.
+
+## Edit
+- [ ] ⌘E or right-click > Edit… on a text card opens the editor over the strip; the app you were in stays frontmost (its name in the menu bar).
+- [ ] While editing, clicking outside, ⌃⌘V, ✕ and Esc-to-close don't close the strip; ↩ adds a new line; Esc cancels; ⌘↩ saves; after that the strip closes normally.
+- [ ] Editing a link into plain words, or a text into `#ff0000`, is refused with a message.
+- [ ] Editing into the text of another card leaves one card (pinned if either was). Editing into a stored password's text is refused.
+- [ ] Edit is disabled for formatted text, images, files and sensitive items; ⌘E on them shows a toast.
+
+## Intro windows
+- [ ] After updating from 0.1.1: What's new opens and stays on screen until OK or the close button, also after 10 s and after clicking another app. If Accessibility has to be granted again, its window opens after What's new closes, not on top of it.
+- [ ] Fresh install (no history, `defaults delete site.yamnyk.copypasta`): onboarding stays until dismissed and its last step mentions ⌘P and ⌘E; What's new does not open.
+- [ ] Menu bar > **What's new** opens the window any time, with 0.2.0, 0.1.1 and 0.1.0, newest first.
+
 ## Sensitive items
 - [ ] Copy a password from 1Password or Bitwarden: the card shows a red star and lock, masked dots and a countdown.
 - [ ] The eye button reveals it; closing the picker masks it again.
@@ -50,7 +72,7 @@ Run on macOS 27 before calling a release done. Tick each line.
 ## Settings and menu
 - [ ] History size 10: older cards beyond 10 are removed at once; a custom size (e.g. 37) works.
 - [ ] Changing the hotkey in Shortcuts takes effect without a restart.
-- [ ] Shortcuts tab lists arrows, ↩ and Esc as fixed, and recorders for plain-text paste, lock, compact on, compact off and delete, plus ⌃⌥⇧⌘ toggles for 1–9.
+- [ ] Shortcuts tab lists arrows, ↩ and Esc as fixed, and recorders for plain-text paste, lock, compact on, compact off, delete, pin and edit, plus ⌃⌥⇧⌘ toggles for 1–9.
 - [ ] Record ⌥K for lock: ⌥K locks in the picker, the tooltip and hint bar say ⌥K, ⌘L types into search.
 - [ ] Record ⌘L (lock's key) for delete: refused with a message naming "Lock the picker open". Record ⌘3 for anything: refused, names "Select card 1–9".
 - [ ] 1–9 modifier ⌥ only: ⌥1–9 select cards, ⌘1–9 don't; turning off the last of ⌃⌥⌘ is refused with a message.
@@ -59,7 +81,7 @@ Run on macOS 27 before calling a release done. Tick each line.
 - [ ] Maximum item size 1 MB: a bigger image is not saved.
 - [ ] Launch at login: after logging out and in, copypasta is running.
 - [ ] Pause capture for 15 minutes from the menu: copies are not saved; **Resume capture** restores it.
-- [ ] Clear history asks for confirmation and empties the strip.
+- [ ] Clear history asks for confirmation and empties the strip except pinned cards.
 - [ ] Settings > Appearance has no Light/Dark/System control; `defaults read site.yamnyk.copypasta appearance` says the key does not exist.
 - [ ] **Background tint** at 0%, 50% (default) and 100% visibly changes how black the strip is, on macOS 26+ (Liquid Glass) and, if available, on macOS 14–25.
 - [ ] **Compact mode by default** on: the picker opens compact (180 pt cards, no hint bar).

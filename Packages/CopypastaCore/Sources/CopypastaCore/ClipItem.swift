@@ -59,6 +59,13 @@ public struct ClipSummary: Identifiable, Sendable, Equatable {
     public var previewText: String
     public var thumbnail: Data?
     public var byteSize: Int
+    /// When the item was pinned; nil when it is not pinned. Pinned items come first.
+    public var pinnedAt: Date?
+
+    public var isPinned: Bool { pinnedAt != nil }
+
+    /// Text, links and colours can be edited; formatted text, images, files and sensitive items can't.
+    public var isEditable: Bool { ClipEditing.isEditable(kind: kind, isSensitive: isSensitive) }
 
     public init(
         id: UUID,
@@ -70,7 +77,8 @@ public struct ClipSummary: Identifiable, Sendable, Equatable {
         expiresAt: Date?,
         previewText: String,
         thumbnail: Data?,
-        byteSize: Int
+        byteSize: Int,
+        pinnedAt: Date? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -82,5 +90,6 @@ public struct ClipSummary: Identifiable, Sendable, Equatable {
         self.previewText = previewText
         self.thumbnail = thumbnail
         self.byteSize = byteSize
+        self.pinnedAt = pinnedAt
     }
 }

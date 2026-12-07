@@ -11,6 +11,8 @@ extension KeyboardShortcuts.Name {
     static let pickerCompactOn = Self("pickerCompactOn", default: .init(.minus, modifiers: [.command]))
     static let pickerCompactOff = Self("pickerCompactOff", default: .init(.equal, modifiers: [.command]))
     static let pickerDelete = Self("pickerDelete", default: .init(.delete, modifiers: [.command]))
+    static let pickerPin = Self("pickerPin", default: .init(.p, modifiers: [.command]))
+    static let pickerEdit = Self("pickerEdit", default: .init(.e, modifiers: [.command]))
 }
 
 /// A key code plus the modifiers that matter for matching (⌃ ⌥ ⇧ ⌘).
@@ -46,7 +48,7 @@ struct KeyCombo: Hashable {
 /// A snapshot of every configurable picker shortcut, and the rules for matching and conflicts.
 struct PickerBindings: Equatable {
     enum Action: CaseIterable, Hashable {
-        case pastePlain, lock, compactOn, compactOff, delete
+        case pastePlain, lock, compactOn, compactOff, delete, pin, edit
 
         var name: KeyboardShortcuts.Name {
             switch self {
@@ -55,6 +57,8 @@ struct PickerBindings: Equatable {
             case .compactOn: .pickerCompactOn
             case .compactOff: .pickerCompactOff
             case .delete: .pickerDelete
+            case .pin: .pickerPin
+            case .edit: .pickerEdit
             }
         }
 
@@ -66,6 +70,8 @@ struct PickerBindings: Equatable {
             case .compactOn: String(localized: "Compact mode on")
             case .compactOff: String(localized: "Compact mode off")
             case .delete: String(localized: "Delete the selected card")
+            case .pin: String(localized: "Pin or unpin the selected card")
+            case .edit: String(localized: "Edit the selected card")
             }
         }
     }
@@ -108,6 +114,8 @@ struct PickerBindings: Equatable {
             .compactOn: KeyCombo(keyCode: kVK_ANSI_Minus, modifiers: .command),
             .compactOff: KeyCombo(keyCode: kVK_ANSI_Equal, modifiers: .command),
             .delete: KeyCombo(keyCode: kVK_Delete, modifiers: .command),
+            .pin: KeyCombo(keyCode: kVK_ANSI_P, modifiers: .command),
+            .edit: KeyCombo(keyCode: kVK_ANSI_E, modifiers: .command),
         ],
         digitModifiers: defaultDigitModifiers,
         openHotkey: KeyCombo(keyCode: kVK_ANSI_V, modifiers: [.control, .command])

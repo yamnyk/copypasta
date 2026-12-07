@@ -16,14 +16,20 @@ struct CardView: View {
     let store: ItemStore?
     let model: AppModel
     let onToggleReveal: () -> Void
+    var onTogglePin: () -> Void = {}
 
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var side: CGFloat { StickerMetrics.cardSide(compact: isCompact) }
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: StickerMetrics.radius) }
-    private var fill: Color { item.isSensitive ? Sticker.ink : Sticker.paper }
+    private var fold: CGFloat { item.isPinned ? StickerMetrics.fold : 0 }
+    private var shape: CardShape { CardShape(radius: StickerMetrics.radius, fold: fold) }
+    /// Sensitive cards stay ink; pinned ones are warm paper.
+    private var fill: Color {
+        if item.isSensitive { return Sticker.ink }
+        return item.isPinned ? Sticker.paperWarm : Sticker.paper
+    }
     private var ink: Color { item.isSensitive ? Sticker.paper : Sticker.ink }
     /// Secondary text: dimmed, or full strength with Increase Contrast.
     private var dim: Color { contrast == .increased ? ink : ink.opacity(0.65) }
@@ -40,9 +46,17 @@ struct CardView: View {
         .frame(width: side, height: side)
         .foregroundStyle(ink)
         .background(fill, in: shape)
-        .overlay { shape.strokeBorder(Sticker.ink, lineWidth: StickerMetrics.border) }
+        .overlay { shape.stroke(Sticker.ink, lineWidth: StickerMetrics.border).padding(StickerMetrics.border / 2) }
+        .overlay(alignment: .topLeading) {
+            if item.isPinned { PinFold(size: fold, fill: Sticker.fold, stroke: Sticker.ink, lineWidth: 2.5) }
+        }
         .padding(StickerMetrics.ring)
-        .background(ringColor, in: RoundedRectangle(cornerRadius: StickerMetrics.radius + StickerMetrics.ring))
+        .background(
+            ringColor,
+            in: CardShape(
+                radius: StickerMetrics.radius + StickerMetrics.ring,
+                fold: item.isPinned ? fold + StickerMetrics.ring * 0.8 : 0)
+        )
         .padding(StickerMetrics.selectionGap + StickerMetrics.selectionWidth)
         .overlay { selectionOutline }
         // Drawn last so its solid fill always covers the selection and hover outlines.
@@ -93,7 +107,12 @@ struct CardView: View {
                         .lineLimit(1)
                 }
             }
+            // Clear of the folded corner.
+            .padding(.leading, item.isPinned ? StickerMetrics.fold - 8 : 0)
             Spacer(minLength: 0)
+            PinButton(isPinned: item.isPinned, tint: ink, action: onTogglePin)
+                .opacity(isHovered ? 1 : 0)
+                .allowsHitTesting(isHovered)
             if item.isSensitive {
                 VStack(spacing: 4) {
                     Image(systemName: "star.fill")

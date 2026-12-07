@@ -191,7 +191,7 @@ final class AppModel {
             onToast?(String(localized: "Copied — another app has Secure Input on, press ⌘V"))
         }
 
-        if item.isSensitive {
+        if item.isSensitive && !item.isPinned {
             // Give the target app a moment to read the clipboard, then delete the secret everywhere.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 self?.delete(item)
@@ -211,19 +211,19 @@ final class AppModel {
 
     func clearHistory() {
         guard let store else { return }
-        if let id = clipboardItemID, items.first(where: { $0.id == id })?.isSensitive == true {
+        if let id = clipboardItemID, let held = items.first(where: { $0.id == id }), held.isSensitive, !held.isPinned {
             clearClipboardIfHolding(id)
         }
-        try? store.deleteAll()
+        try? store.deleteUnpinned()
         reload()
     }
 
-    /// Asks first, then clears everything.
+    /// Asks first, then clears everything but the pinned items.
     func confirmAndClearHistory() {
         NSApp.activate(ignoringOtherApps: true)
         if confirm(
             String(localized: "Clear the whole history?"),
-            detail: String(localized: "All saved copies are deleted. This can't be undone."),
+            detail: String(localized: "All saved copies except pinned ones are deleted. This can't be undone."),
             action: String(localized: "Clear History")
         ) {
             clearHistory()
@@ -292,4 +292,48 @@ final class AppModel {
     }
 
     var storeForPreviews: ItemStore? { store }
+}
+
+// MARK: Pins and editing
+
+extension AppModel {
+    /// Pins or unpins an item. Pinning past the cap is refused with a toast.
+    func togglePin(_ item: ClipSummary) {
+        guard let store else { return }
+        let now = Date()
+        if item.isPinned {
+            try? store.unpin(id: item.id, now: now, sensitiveLifetimeMinutes: settings.sensitiveLifetimeMinutes)
+        } else {
+            let pinned = items.filter(\.isPinned).count
+            guard PinPolicy.canPin(pinnedCount: pinned, setting: settings.pinCap, historyLimit: settings.historyLimit)
+            else {
+                onToast?(Self.pinLimitMessage(cap: settings.effectivePinCap))
+                return
+            }
+            try? store.pin(id: item.id, now: now)
+        }
+        reload()
+    }
+
+    static func pinLimitMessage(cap: Int) -> String {
+        cap == 0
+            ? String(localized: "Pinning needs a history size of 2 or more. Change it in Settings.")
+            : String(localized: "Pinned limit reached (\(cap)). Unpin one or raise the limit in Settings.")
+    }
+
+    var pinnedCount: Int { items.filter(\.isPinned).count }
+
+    /// The text an edit starts from: the stored plain text, or the card text.
+    func plainText(of item: ClipSummary) -> String {
+        let representations = (try? store?.representations(for: item.id)) ?? []
+        return representations.first { $0.type == PasteboardTypes.plainText }
+            .flatMap { String(bytes: $0.data, encoding: .utf8) } ?? item.previewText
+    }
+
+    /// Saves an edit of a text, link or colour item in place.
+    func edit(_ item: ClipSummary, text: String) throws(ClipEditing.Failure) {
+        guard let store else { throw .notFound }
+        try store.edit(id: item.id, text: text)
+        reload()
+    }
 }

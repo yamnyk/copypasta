@@ -49,6 +49,7 @@ private struct MenuContent: View {
         Button("Settings…") { appDelegate.settingsWindow.show(on: appDelegate.picker.screen) }
             .keyboardShortcut(",")
         Button("Check for updates…") { appDelegate.updater.checkForUpdates() }
+        Button("What's new") { appDelegate.showWhatsNew() }
         Divider()
         Button("Quit copypasta") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
@@ -98,11 +99,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.settingsWindow.show(on: self.picker.screen)
         }
+        whatsNew.onOpenShortcuts = { [weak self] in
+            guard let self else { return }
+            self.settingsWindow.show(on: self.picker.screen, tab: .shortcuts)
+        }
         settingsWindow.onShow = { [weak self] window in self?.picker.showPreview(below: window) }
         settingsWindow.onClose = { [weak self] in self?.picker.endPreview() }
         picker.onPreviewMovedScreen = { [weak self] screen in self?.settingsWindow.move(to: screen) }
         showLaunchIntro()
-        onboarding.showIfNeeded()
+    }
+
+    /// Opens "What's new" from the menu bar, with every release.
+    func showWhatsNew() {
+        whatsNew.show()
     }
 
     private func showLaunchIntro() {
@@ -111,16 +120,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .none:
             break
         case .whatsNew:
-            whatsNew.onOpenShortcuts = { [weak self] in
-                guard let self else { return }
-                self.settingsWindow.show(on: self.picker.screen, tab: .shortcuts)
-            }
-            whatsNew.show()
+            break
         case .onboardingStep:
             settings.pickerIntroPending = true
         }
         if launchIntro != .none { settings.whatsNewRevision = LaunchIntro.currentRevision }
         onboarding.showsPickerIntro = settings.pickerIntroPending
         onboarding.onPickerIntroDone = { settings.pickerIntroPending = false }
+        // One window at a time: onboarding opens after "What's new" is closed.
+        let steps = IntroSequence.steps(intro: launchIntro, needsOnboarding: onboarding.isNeeded)
+        if steps.first == .whatsNew {
+            if steps.contains(.onboarding) {
+                whatsNew.onClosed = { [weak self] in self?.onboarding.showIfNeeded() }
+            }
+            whatsNew.show()
+        } else if steps.first == .onboarding {
+            onboarding.show()
+        }
     }
 }

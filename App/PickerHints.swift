@@ -47,6 +47,8 @@ struct HintBar: View {
             hint(caps(.pastePlain), Text("plain text"))
             hint(modifierCaps(bindings.digitModifiers) + ["1–9"], Text("jump to card"))
             hint(caps(.delete), Text("delete"))
+            hint(caps(.pin), Text("pin"))
+            hint(caps(.edit), Text("edit"))
             hint(caps(.compactOn), Text("compact"))
             hint(caps(.lock), Text("lock"))
             hint(["esc"], Text("close"))
